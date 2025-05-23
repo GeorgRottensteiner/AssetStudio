@@ -1,0 +1,25 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="P:\Common#\Math\Point.cs" Link="Common\Point.cs" />
+    <Compile Include="P:\Common#\Math\Rectangle.cs" Link="Common\Rectangle.cs" />
+    <Compile Include="P:\Common#\Math\Size.cs" Link="Common\Size.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="Control.cs">
+      <SubType>Component</SubType>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Common\" />
+  </ItemGroup>
+
+</Project>

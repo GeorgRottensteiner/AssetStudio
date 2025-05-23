@@ -1,0 +1,131 @@
+﻿namespace DecentForms
+{
+  public partial class ListBox
+  {
+    public class ListBoxItem
+    {
+      internal ListBox?     _Owner = null;
+      private string        _Text = "";
+      internal int          _TextWidth = -1;
+      private bool          _Checked = false;
+      internal bool         _Selected = false;
+      internal int          _Index = -1;
+
+
+
+      public ListBoxItem()
+      {
+      }
+
+
+
+      public ListBoxItem( string Text )
+      {
+        _Text = Text;
+      }
+
+
+
+      public string   Text 
+      {
+        get
+        {
+          if ( ( _TextWidth == -1 )
+          &&   ( _Owner != null ) )
+          {
+            RecacheTextWidth();
+          }
+          return _Text;
+        }
+        set
+        {
+          if ( _Text != value )
+          {
+            _Text = value;
+            RecacheTextWidth();
+            _Owner?.ItemModified( this );
+          }
+        }
+      }
+
+
+
+      internal void RecacheTextWidth()
+      {
+        IFont? font = _Owner?.Font;
+        if ( font != null )
+        {
+          _TextWidth = font.MeasureText( _Text ).Width;
+        }
+        else
+        {
+          _TextWidth = 0;
+        }
+      }
+
+
+
+      public bool Checked
+      {
+        get
+        {
+          return _Checked;
+        }
+        set
+        {
+          _Checked = value;
+          _Owner?.ItemModified( this );
+        }
+      }
+
+
+
+      public bool Selected
+      {
+        get
+        {
+          return _Selected;
+        }
+        set
+        {
+          if ( _Selected == value )
+          {
+            return;
+          }
+          if ( _Selected )
+          {
+            _Selected = false;
+            _Owner?.UnselectItem( this );
+          }
+          else
+          {
+            _Selected = true;
+            _Owner?.SelectItem( this );
+          }
+        }
+      }
+
+
+
+      public int Index
+      {
+        get
+        {
+          return _Index;
+        }
+      }
+
+
+
+      public object? Tag { get; set; } = null;
+
+
+
+    }
+
+
+
+  }
+
+
+}

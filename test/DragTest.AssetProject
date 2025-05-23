@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<AssetProject BasePath="D:\privat\projekte\AssetStudio\test" Name="New Project">
+  <AssetGroup Type="GUIComponent">
+    <Dialog Class="Dialog" Name="New GUIComponent" X="0" Y="0" W="560" H="336" Edge="4" TextAlignment="15" Style="5" ID="0">
+      <Label Class="Label" Name="New Item" X="0" Y="0" W="556" H="312" Edge="0" TextAlignment="15" ID="0" Color.Background="#FFFF0000" Color.ButtonFace="#FF008000">
+        <Label Class="Label" Name="New Item" X="55" Y="50" W="175" H="105" Edge="0" TextAlignment="15" ID="0"/>
+        <Label Class="Label" Name="New Item" X="234" Y="74" W="243" H="105" Edge="0" TextAlignment="15" ID="0"/>
+      </Label>
+    </Dialog>
+  </AssetGroup>
+</AssetProject>

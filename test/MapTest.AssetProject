@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<AssetProject BasePath="D:\privat\projekte\AssetStudio\test" Name="MapTest">
+  <AssetGroup Type="Image">
+    <Image ColorKey="FFFF00FF" File="images\blocks.igf" Name="Tiles.1"/>
+  </AssetGroup>
+  <AssetGroup Type="ImageSection">
+    <ImageSection X="0" Y="0" W="40" H="40" Flags="0" Image="Tiles.1" Name="Tile.1"/>
+    <ImageSection X="40" Y="0" W="40" H="40" Flags="0" Image="Tiles.1" Name="Tile.2"/>
+    <ImageSection X="80" Y="0" W="40" H="40" Flags="0" Image="Tiles.1" Name="Tile.3"/>
+    <ImageSection X="0" Y="240" W="40" H="40" Flags="0" Image="Tiles.1" Name="Tile.4"/>
+  </AssetGroup>
+  <AssetGroup Type="Tileset">
+    <Tileset Name="Tiles.1">
+      <Tile Section="Tile.1"/>
+      <Tile Section="Tile.2"/>
+      <Tile Section="Tile.3"/>
+      <Tile Section="Tile.4"/>
+    </Tileset>
+  </AssetGroup>
+  <AssetGroup Type="LayeredTilemap">
+    <LayeredMap Name="Home" DataFile="data\level1.dat"/>
+  </AssetGroup>
+</AssetProject>
