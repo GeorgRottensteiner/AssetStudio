@@ -3,51 +3,48 @@ using System.Collections.Generic;
 using System.Text;
 using System.ComponentModel;
 using System.Windows.Forms;
+using AssetStudio.PropertyGrid;
+using AssetStudio.AssetProps;
+using AssetStudio.Assets;
 
 namespace AssetStudio.Editor
 {
-  public class UIBrowseAssetEditor : System.Drawing.Design.UITypeEditor
+  public class UIBrowseAssetEditor : PropertyEditorBase
   {
-    public override System.Drawing.Design.UITypeEditorEditStyle GetEditStyle( ITypeDescriptorContext context )
-    {
-      if ( context != null )
-      {
-        return System.Drawing.Design.UITypeEditorEditStyle.DropDown;
-      }
-      return System.Drawing.Design.UITypeEditorEditStyle.None;
-    }
+    protected AssetPropsContext           _context = null;
+
+
 
     protected virtual AssetType Type
     {
       get
       {
-        return AssetType.UNKNOWN;
+        return AssetType.IMAGE;
       }
     }
 
-    [RefreshProperties( RefreshProperties.All )]
-    public override object EditValue( ITypeDescriptorContext context, IServiceProvider provider, object value )
+
+
+    public override object EditValue( CustomPropertyGrid.CustomPropertyGridStartEditorEventArgs args )
     {
-      if ( context == null || provider == null || context.Instance == null )
-      {
-        return base.EditValue( provider, value );
-      }
+      _context = (AssetPropsContext)args.Tag;
 
-      AssetProject  project = (AssetProject)( ( (Flobbster.Windows.Forms.PropertyTable)context.Instance ).UserData );
-
-
-      FormBrowseAsset   browseAsset = new FormBrowseAsset( Type, project, project.FindAsset( Type, (string)value ) );
+      var browseAsset = new FormBrowseAsset( Type, _context.Project, _context.Project.FindAsset( Type, (string)args.Value ) );
 
       if ( browseAsset.ShowDialog() == DialogResult.OK )
       {
-        if ( browseAsset.m_Asset == null )
+        var result = Constants.ASSET_NONE;
+        if ( browseAsset.m_Asset != null )
         {
-          return Constants.ASSET_NONE;
+          result = browseAsset.m_Asset.Name;
         }
-        return browseAsset.m_Asset.Name;
+        return result;
       }
-      return value;
+      return args.Value;
     }
+
+
+
   }
 
 }

@@ -7,11 +7,11 @@ namespace AssetStudio.Editor
 {
   public class UIBrowseFontEditorWithDefault : UIBrowseFontEditor
   {
-    protected override void AddItemsToList( AssetProject project, AssetStudio.Assets.Item currentItem, ref ListBox list )
+    protected override void AddItemsToList( AssetProject project, AssetStudio.Assets.Item currentItem, ListBox list )
     {
       list.Items.Add( Constants.ASSET_DEFAULT );
 
-      base.AddItemsToList( project, currentItem, ref list );
+      base.AddItemsToList( project, currentItem, list );
     }
   }
 }

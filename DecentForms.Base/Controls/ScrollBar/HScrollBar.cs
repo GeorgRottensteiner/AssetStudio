@@ -1,33 +1,29 @@
 ﻿namespace DecentForms
 {
-  public class HScrollBar : ScrollBar
+  [ControlClass( "HScrollBar" )]
+  public class HScrollBar : ScrollBarBase
   {
-    private Button    _TopButton = new Button();
-    private Button    _BottomButton = new Button();
-
     private int       _ButtonWidth = 16;
     private int       _SliderWidth = 40;
 
 
 
-    public HScrollBar()
+    public HScrollBar( GUIManager manager ) : base( manager )
     {
+      _ButtonWidth = manager.GetSystemValue( SystemValue.SCROLLBAR_WIDTH );
       DisplayType = SBDisplayType.RAISED;
       BorderStyle = BorderStyle.NONE;
       Height = 17;
 
       _TopButton.CanBeFocused = false;
       _TopButton.Click += OnScrollUp;
-      _TopButton.Anchor = AnchorStyles.Left | AnchorStyles.Bottom | AnchorStyles.Top;
-      _TopButton.CustomDraw += _TopButton_CustomDraw;
+      _TopButton.Dock = DockStyle.LEFT;
+      _TopButton.SetCustomTextureSection( CustomTextureSections.BUTTON, manager.GetSystemImage( SystemImage.ARROW_LEFT ) );
 
       _BottomButton.CanBeFocused = false;
       _BottomButton.Click += OnScrollDown;
-      _BottomButton.Anchor = AnchorStyles.Top | AnchorStyles.Right | AnchorStyles.Bottom;
-      _BottomButton.CustomDraw += _BottomButton_CustomDraw;
-
-      Controls.Add( _TopButton );
-      Controls.Add( _BottomButton );
+      _BottomButton.Dock = DockStyle.RIGHT;
+      _BottomButton.SetCustomTextureSection( CustomTextureSections.BUTTON, manager.GetSystemImage( SystemImage.ARROW_RIGHT ) );
     }
 
 
@@ -54,31 +50,6 @@
 
         OnScroll();
       }
-    }
-
-
-
-    private void _TopButton_CustomDraw( ControlRenderer Renderer )
-    {
-      Renderer.RenderButton();
-
-      var rect = _TopButton.Bounds;
-
-      Renderer.DrawArrowLeft( rect.X, rect.Y, rect.Width, rect.Height, Enabled );
-    }
-
-
-
-    private void _BottomButton_CustomDraw( ControlRenderer Renderer )
-    {
-      Renderer.RenderButton();
-
-      int arrowWidth = 8;
-      int arrowHeight = 4;
-      int arrowX = ( _TopButton.Width - arrowWidth ) / 2;
-      int arrowY = _TopButton.Height / 2 - 2;
-
-      Renderer.DrawArrowRight( arrowX, arrowY, arrowWidth, arrowHeight, Enabled );
     }
 
 

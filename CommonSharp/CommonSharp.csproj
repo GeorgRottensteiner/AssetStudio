@@ -1,0 +1,40 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="P:\Common#\Collections\Map.cs" Link="Common\Map.cs" />
+    <Compile Include="P:\Common#\Collections\MultiMap.cs" Link="Common\MultiMap.cs" />
+    <Compile Include="P:\Common#\Collections\Set.cs" Link="Common\Set.cs" />
+    <Compile Include="P:\Common#\debug\debug.cs" Link="Common\debug.cs" />
+    <Compile Include="P:\Common#\Game\TileLayer.cs" Link="Common\TileLayer.cs" />
+    <Compile Include="P:\Common#\IO\BinaryReader.cs" Link="Common\BinaryReader.cs" />
+    <Compile Include="P:\Common#\IO\BinaryWriter.cs" Link="Common\BinaryWriter.cs" />
+    <Compile Include="P:\Common#\IO\File.cs" Link="Common\File.cs" />
+    <Compile Include="P:\Common#\IO\FileChunk.cs" Link="Common\FileChunk.cs" />
+    <Compile Include="P:\Common#\IO\IReader.cs" Link="Common\IReader.cs" />
+    <Compile Include="P:\Common#\IO\IWriter.cs" Link="Common\IWriter.cs" />
+    <Compile Include="P:\Common#\IO\MemoryReader.cs" Link="Common\MemoryReader.cs" />
+    <Compile Include="P:\Common#\IO\ReaderBase.cs" Link="Common\ReaderBase.cs" />
+    <Compile Include="P:\Common#\Math\Point.cs" Link="Common\Point.cs" />
+    <Compile Include="P:\Common#\Math\Rectangle.cs" Link="Common\Rectangle.cs" />
+    <Compile Include="P:\Common#\Math\Size.cs" Link="Common\Size.cs" />
+    <Compile Include="P:\Common#\Memory\ByteBuffer.cs" Link="Common\ByteBuffer.cs" />
+    <Compile Include="P:\Common#\Misc\GenericHelper.cs" Link="Common\GenericHelper.cs" />
+    <Compile Include="P:\Common#\Misc\OS.cs" Link="Common\OS.cs" />
+    <Compile Include="P:\Common#\String\Convert.cs" Link="Common\Convert.cs" />
+    <Compile Include="P:\Common#\String\Path.cs" Link="Common\Path.cs" />
+    <Compile Include="P:\Common#\String\StringExtension.cs" Link="Common\StringExtension.cs" />
+    <Compile Include="P:\Common#\String\Textbase.cs" Link="Common\Textbase.cs" />
+    <Compile Include="P:\Common#\String\XML.cs" Link="Common\XML.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Common\" />
+  </ItemGroup>
+
+</Project>

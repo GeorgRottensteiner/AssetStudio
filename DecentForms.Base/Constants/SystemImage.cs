@@ -5,6 +5,7 @@
     ARROW_UP,
     ARROW_DOWN,
     ARROW_LEFT,
-    ARROW_RIGHT
+    ARROW_RIGHT,
+    COMBO_ARROW_DOWN
   }
 }

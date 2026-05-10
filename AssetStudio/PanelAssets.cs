@@ -33,19 +33,10 @@ namespace AssetStudio
       var tabPage = tabProjects.TabPages[e.Index];
       var tabRect = tabProjects.GetTabRect( e.Index );
       tabRect.Inflate( -2, -2 );
-      /*
-      if ( e.Index == this.tabProjects.TabCount - 1 )
-      {
-        var addImage = Properties.Resources.AddButton_Image;
-        e.Graphics.DrawImage( addImage,
-            tabRect.Left + ( tabRect.Width - addImage.Width ) / 2,
-            tabRect.Top + ( tabRect.Height - addImage.Height ) / 2 );
-      }
-      else*/
-      {
-        e.Graphics.DrawIcon( Properties.Resources.close, tabRect.Right - Properties.Resources.close.Width, tabRect.Top );
-        TextRenderer.DrawText( e.Graphics, tabPage.Text, tabPage.Font, tabRect, tabPage.ForeColor, TextFormatFlags.Left );
-      }
+      e.Graphics.DrawIcon( Properties.Resources.close,
+                            tabRect.Right - Properties.Resources.close.Width,
+                            tabRect.Top + ( tabRect.Height - Properties.Resources.close.Height ) / 2 );
+      TextRenderer.DrawText( e.Graphics, tabPage.Text, tabPage.Font, tabRect, tabPage.ForeColor, TextFormatFlags.Left );
     }
 
 

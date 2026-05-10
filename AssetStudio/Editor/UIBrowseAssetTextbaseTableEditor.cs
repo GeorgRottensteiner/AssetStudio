@@ -7,11 +7,11 @@ namespace AssetStudio.Editor
 {
   public class UIBrowseAssetTextbaseTableEditor : Editor.UIBrowseGenericListEditor
   {
-    protected override void AddItemsToList( AssetProject project, AssetStudio.Assets.Item currentItem, ref ListBox list )
+    protected override void AddItemsToList( AssetProject project, AssetStudio.Assets.Item currentItem, ListBox list )
     {
       list.Items.Add( Constants.ASSET_NONE );
 
-      Assets.Textbase  assetTextDB = (Assets.Textbase)project.FindAsset( AssetType.TEXT_BASE, project.GUIManager.DatabaseAsset );
+      Assets.AssetTextbase  assetTextDB = (Assets.AssetTextbase)project.FindAsset( AssetType.TEXT_BASE, project.GUIManager.DatabaseAsset );
 
       if ( assetTextDB != null )
       {

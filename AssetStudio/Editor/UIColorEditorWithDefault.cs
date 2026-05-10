@@ -1,4 +1,6 @@
-﻿using System;
+﻿using AssetStudio.Assets.Models;
+using AssetStudio.PropertyGrid;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Text;
@@ -8,7 +10,17 @@ namespace AssetStudio.Editor
 {
   public class UIColorEditorWithDefault : UIBrowseGenericListEditor
   {
-    protected override void AddItemsToList( AssetProject project, AssetStudio.Assets.Item currentItem, ref ListBox list )
+    public override bool CustomPaintAvailable
+    {
+      get
+      {
+        return true;
+      }
+    }
+
+
+
+    protected override void AddItemsToList( AssetProject project, AssetStudio.Assets.Item currentItem, ListBox list )
     {
       list.Items.Add( Constants.ASSET_DEFAULT );
       list.Items.Add( "Change color" );
@@ -16,56 +28,28 @@ namespace AssetStudio.Editor
 
 
 
-    public override void PaintValue( System.Drawing.Design.PaintValueEventArgs e )
+    public override void PaintValue( PaintValueArgs e )
     {
-      GUI.Component.ColorHolder colorHolder = (GUI.Component.ColorHolder)e.Value;
-      System.Drawing.Brush brush = null;
-      if ( colorHolder == null )
-      {
-        brush = new System.Drawing.SolidBrush( System.Drawing.SystemColors.AppWorkspace );
-      }
-      else if ( colorHolder.UseDefault )
-      {
-        //brush = new System.Drawing.SolidBrush( System.Drawing.SystemColors.AppWorkspace );
-        AssetProject  project = (AssetProject)( ( (Flobbster.Windows.Forms.PropertyTable)e.Context.Instance ).UserData );
+      var colorHolder = (ColorHolder)e.Value;
 
-        brush = new System.Drawing.SolidBrush( System.Drawing.Color.FromArgb( (int)project.GUIManager.Color[(int)colorHolder.ColorIndex] ) );
+      if ( colorHolder.UseDefault )
+      {
+        e.DisplayText = "Default";
       }
       else
       {
-        brush = new System.Drawing.SolidBrush( System.Drawing.Color.FromArgb( (int)colorHolder.ColorValue ) );
+        var color = System.Drawing.Color.FromArgb( (int)colorHolder.ColorValue );
+
+        e.Graphics.FillRectangle( new System.Drawing.SolidBrush( color ), e.Bounds );
+        e.DisplayText = $"#{color.A:X2}{color.R:X2}{color.G:X2}{color.B:X2}";
       }
-      e.Graphics.FillRectangle( brush, e.Bounds );
-      brush.Dispose();
-    }
-
-
-
-    public override bool GetPaintValueSupported( ITypeDescriptorContext context )
-    {
-      AssetProject  project = (AssetProject)( ( (Flobbster.Windows.Forms.PropertyTable)context.Instance ).UserData );
-
-      Assets.GUIElement guiElement = (Assets.GUIElement)( (Flobbster.Windows.Forms.PropertyTable)context.Instance ).EditingObject;
-
-      return true;
-    }
-
-
-
-    public override System.Drawing.Design.UITypeEditorEditStyle GetEditStyle( ITypeDescriptorContext context )
-    {
-      if ( context != null )
-      {
-        return System.Drawing.Design.UITypeEditorEditStyle.Modal;
-      }
-      return System.Drawing.Design.UITypeEditorEditStyle.None;
     }
 
 
 
     protected override void PreselectItem( System.Windows.Forms.ListBox ItemList, object value )
     {
-      GUI.Component.ColorHolder  colorHolder = (GUI.Component.ColorHolder)value;
+      var colorHolder = (ColorHolder)value;
 
       if ( colorHolder.UseDefault )
       {
@@ -79,11 +63,11 @@ namespace AssetStudio.Editor
 
 
 
-    protected override object OnItemSelected( System.Windows.Forms.ListBox ItemList, ITypeDescriptorContext context, IServiceProvider provider, object value )
+    protected override object OnItemSelected( AssetProject project, Assets.Item editedObject, ListBox ItemList, object value )
     {
-      Assets.GUIElement guiElement = (Assets.GUIElement)( ( (Flobbster.Windows.Forms.PropertyTable)context.Instance ).EditingObject );
-      AssetProject      project = (AssetProject)( ( (Flobbster.Windows.Forms.PropertyTable)context.Instance ).UserData );
-      GUI.Component.ColorHolder colorHolder = (AssetStudio.GUI.Component.ColorHolder)value;
+      Debug.Log( "OnItemSelected called" );
+      Assets.GUIElement guiElement = (Assets.GUIElement)editedObject;
+      var               colorHolder = (ColorHolder)value;
       if ( ItemList.SelectedIndex == 0 )
       {
         colorHolder.UseDefault = true;
@@ -109,21 +93,6 @@ namespace AssetStudio.Editor
         colorHolder.UseDefault = false;
         colorHolder.ColorValue = (uint)colDlg.SelectedColor;
       }
-      /*
-      System.Windows.Forms.ColorDialog    colDlg = new ColorDialog();
-
-      if ( !colorHolder.UseDefault )
-      {
-        colDlg.Color = System.Drawing.Color.FromArgb( (int)colorHolder.ColorValue );
-      }
-      colDlg.FullOpen = true;
-      colDlg.SolidColorOnly = false;
-      
-      if ( colDlg.ShowDialog() == DialogResult.OK )
-      {
-        colorHolder.UseDefault = false;
-        colorHolder.ColorValue = (uint)colDlg.Color.ToArgb();
-      }*/
 
       guiElement.Invalidate();
       project.Modified = true;

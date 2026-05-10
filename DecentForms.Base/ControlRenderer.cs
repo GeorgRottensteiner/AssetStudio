@@ -1,14 +1,19 @@
 ﻿using GR.Math;
+using System.Data;
 using System.Runtime.CompilerServices;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace DecentForms
 {
   public abstract class ControlRenderer : IControlRenderer
   {
-    protected Control       _Control;
+    protected Control?      _Control = null;
 
     protected int           _DisplayOffsetX = 0;
     protected int           _DisplayOffsetY = 0;
+
+    protected Rectangle     _internalClipRect = Rectangle.Empty;
+    protected bool          _nothingIsVisible = false;
 
 
 
@@ -18,11 +23,8 @@ namespace DecentForms
 
 
 
-    public ControlRenderer( Control control )
+    public ControlRenderer()
     {
-      _Control        = control;
-      _DisplayOffsetX = control.DisplayOffsetX;
-      _DisplayOffsetY = control.DisplayOffsetY;
     }
 
 
@@ -35,7 +37,6 @@ namespace DecentForms
     static public uint      ColorControlText { get; set; }                = 0xff000000;
     static public uint      ColorControlTextMouseOver { get; set; }       = 0xff000000;
     static public uint      ColorControlTextSelected { get; set; }        = 0xffffffff;
-    static public uint      ColorControlBorderFlat { get; set; }          = 0xff000000;
 
 
 
@@ -80,9 +81,6 @@ namespace DecentForms
       var   darkPen       = DarkenColor( BaseColor );
       var   darkShadowPen = DarkenColor( DarkenColor( BaseColor ) );
 
-      X -= _DisplayOffsetX;
-      Y -= _DisplayOffsetY;
-
       DrawLine( X, Y, X + Width - 2, Y, regularPen );
       DrawLine( X, Y, X, Y + Height - 2, regularPen );
       DrawLine( X, Y + Height - 1, X + 1, Y + Height - 2, regularPen );
@@ -105,9 +103,6 @@ namespace DecentForms
       var   darkShadowPen = DarkenColor( DarkenColor( BaseColor ) );
       var   fillBrush     = BaseColor;
 
-      X -= _DisplayOffsetX;
-      Y -= _DisplayOffsetY;
-
       FillRectangle( X, Y, Width, Height, fillBrush );
       DrawLine( X + 1, Y + 1, X + Width - 3, Y + 1, highlightPen );
       DrawLine( X + 1, Y + 1, X + 1, Y + Height - 3, highlightPen );
@@ -126,9 +121,6 @@ namespace DecentForms
       var   darkPen       = DarkenColor( BaseColor );
       var   darkShadowPen = DarkenColor( DarkenColor( BaseColor ) );
 
-      X -= _DisplayOffsetX;
-      Y -= _DisplayOffsetY;
-
       DrawLine( X, Y + Height - 1, X + Width - 2, Y + Height - 1, highlightPen );
       DrawLine( X + Width - 1, Y, X + Width - 1, Y + Height - 1, highlightPen );
       DrawLine( X, Y + Height - 1, X + 1, Y + Height - 2, regularPen );
@@ -144,15 +136,584 @@ namespace DecentForms
 
 
 
+    public virtual void DrawEdgePart( DecentForms.VisualFlagType EdgeType, DecentForms.SectionType section, GR.Math.Rectangle rect )
+    {
+      if ( _Control == null )
+      {
+        return;
+      }
+
+      int   x1 = rect.Left,
+            y1 = rect.Top,
+            x2 = rect.Right,
+            y2 = rect.Bottom;
+
+      bool UseSectionsIfAvailable = true;
+
+      if ( ( EdgeType & DecentForms.VisualFlagType.RAISED_BORDER ) != 0 )
+      {
+        if ( ( !UseSectionsIfAvailable )
+        ||  ( _Control.Section( DecentForms.SectionType.EDGE_TOP_LEFT ) == null )
+        ||  ( _Control.Section( DecentForms.SectionType.EDGE_TOP ) == null )
+        ||  ( _Control.Section( DecentForms.SectionType.EDGE_TOP_RIGHT ) == null )
+        ||  ( _Control.Section( DecentForms.SectionType.EDGE_LEFT ) == null )
+        ||  ( _Control.Section( DecentForms.SectionType.EDGE_RIGHT ) == null )
+        ||  ( _Control.Section( DecentForms.SectionType.EDGE_BOTTOM_LEFT ) == null )
+        ||  ( _Control.Section( DecentForms.SectionType.EDGE_BOTTOM ) == null )
+        ||  ( _Control.Section( DecentForms.SectionType.EDGE_BOTTOM_RIGHT ) == null ) )
+        {
+          // per Hand zeichnen
+          switch ( section )
+          {
+            case DecentForms.SectionType.EDGE_TOP_LEFT:
+              FillRectangle( x1, y1, 2, 1, _Control.Color( DecentForms.ColorIndex.THREEDDLIGHT ) );
+              FillRectangle( x1, y1, 1, 2, _Control.Color( DecentForms.ColorIndex.THREEDDLIGHT ) );
+              FillRectangle( x1 + 1, y1 + 1, 1, 1, _Control.Color( DecentForms.ColorIndex.BTNHIGHLIGHT ) );
+              break;
+            case DecentForms.SectionType.EDGE_LEFT:
+              FillRectangle( x1, y1 + 2, 1, y2 - y1 - 4, _Control.Color( DecentForms.ColorIndex.THREEDDLIGHT ) );
+              FillRectangle( x1 + 1, y1 + 2, 1, y2 - y1 - 4, _Control.Color( DecentForms.ColorIndex.BTNHIGHLIGHT ) );
+              break;
+            case DecentForms.SectionType.EDGE_BOTTOM_LEFT:
+              FillRectangle( x1, y2 - 2, 1, 2, _Control.Color( DecentForms.ColorIndex.THREEDDLIGHT ) );
+              FillRectangle( x1 + 1, y2 - 2, 1, 1, _Control.Color( DecentForms.ColorIndex.THREEDDLIGHT ) );
+              FillRectangle( x1 + 1, y2 - 1, 1, 1, _Control.Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+              break;
+            case DecentForms.SectionType.EDGE_TOP:
+              FillRectangle( x1, y1, x2 - x1, 1, _Control.Color( DecentForms.ColorIndex.THREEDDLIGHT ) );
+              FillRectangle( x1, y1 + 1, x2 - x1, 1, _Control.Color( DecentForms.ColorIndex.BTNHIGHLIGHT ) );
+              break;
+            case DecentForms.SectionType.EDGE_TOP_RIGHT:
+              FillRectangle( x2 - 2, y1, 2, 1, _Control.Color( DecentForms.ColorIndex.THREEDDLIGHT ) );
+              FillRectangle( x2 - 2, y1 + 1, 1, 1, _Control.Color( DecentForms.ColorIndex.THREEDDLIGHT ) );
+              FillRectangle( x2 - 1, y1 + 1, 1, 1, _Control.Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+              break;
+            case DecentForms.SectionType.EDGE_RIGHT:
+              FillRectangle( x2 - 2, y1 + 2, 1, y2 - y1 - 4, _Control.Color( DecentForms.ColorIndex.BTNSHADOW ) );
+              FillRectangle( x2 - 1, y1 + 2, 1, y2 - y1 - 4, _Control.Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+              break;
+            case DecentForms.SectionType.EDGE_BOTTOM:
+              FillRectangle( x1 + 2, y2 - 2, x2 - x1 - 4, 1, _Control.Color( DecentForms.ColorIndex.BTNSHADOW ) );
+              FillRectangle( x1 + 2, y2 - 1, x2 - x1 - 4, 1, _Control.Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+              break;
+            case DecentForms.SectionType.EDGE_BOTTOM_RIGHT:
+              FillRectangle( x2 - 2, y2 - 2, 1, 1, _Control.Color( DecentForms.ColorIndex.BTNSHADOW ) );
+              FillRectangle( x2 - 1, y2 - 2, 1, 2, _Control.Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+              FillRectangle( x2 - 2, y2 - 1, 1, 1, _Control.Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+              break;
+          }
+          /*
+          Renderer.RenderQuad2d( x1, y1, x2 - x1 - 1, 1, Color( DecentForms.ColorIndex.THREEDDLIGHT ) );
+          Renderer.RenderQuad2d( x1, y1, 1, y2 - y1 - 1, Color( DecentForms.ColorIndex.THREEDDLIGHT ) );
+
+          Renderer.RenderQuad2d( x1 + 1, y1 + 1, x2 - x1 - 2, 1, Color( DecentForms.ColorIndex.BTNHIGHLIGHT ) );
+          Renderer.RenderQuad2d( x1 + 1, y1 + 1, 1, y2 - y1 - 2, Color( DecentForms.ColorIndex.BTNHIGHLIGHT ) );
+
+          Renderer.RenderQuad2d( x2 - 2, y1 + 2, 1, y2 - y1 - 2, Color( DecentForms.ColorIndex.BTNSHADOW ) );
+          Renderer.RenderQuad2d( x1 + 2, y2 - 2, x2 - x1 - 2, 1, Color( DecentForms.ColorIndex.BTNSHADOW ) );
+
+          Renderer.RenderQuad2d( x2 - 1, y1 + 1, 1, y2 - y1 - 1, Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+          Renderer.RenderQuad2d( x1 + 1, y2 - 1, x2 - x1 - 1, 1, Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+          */
+        }
+        /*
+        else
+        {
+          System.UInt32     dwNCColor = Color( DecentForms.ColorIndex.NC_AREA );
+
+          Renderer.RenderTextureSection2d( x1, y1, Section( DecentForms.SectionType.EDGE_TOP_LEFT ), dwNCColor );
+          if ( ( VisualFlags & DecentForms.VisualFlagType.REPEAT_BORDER ) == DecentForms.VisualFlagType.REPEAT_BORDER )
+          {
+            RenderRepeatH( Renderer,
+                           x1 + Section( DecentForms.SectionType.EDGE_TOP_LEFT ).Width,
+                           y1,
+                           rect.Width - Section( DecentForms.SectionType.EDGE_TOP_LEFT ).Width - Section( DecentForms.SectionType.EDGE_TOP_RIGHT ).Width,
+                           Section( DecentForms.SectionType.EDGE_TOP ),
+                           dwNCColor );
+          }
+          else
+          {
+            Renderer.RenderTextureSection2d( x1 + Section( DecentForms.SectionType.EDGE_TOP_LEFT ).Width, y1, Section( DecentForms.SectionType.EDGE_TOP ), dwNCColor, rect.Width - Section( DecentForms.SectionType.EDGE_TOP_LEFT ).Width - Section( DecentForms.SectionType.EDGE_TOP_RIGHT ).Width, -1 );
+          }
+          Renderer.RenderTextureSection2d( x2 - Section( DecentForms.SectionType.EDGE_TOP_RIGHT ).Width, y1, Section( DecentForms.SectionType.EDGE_TOP_RIGHT ), dwNCColor );
+          if ( ( VisualFlags & DecentForms.VisualFlagType.REPEAT_BORDER ) == DecentForms.VisualFlagType.REPEAT_BORDER )
+          {
+            RenderRepeatV( Renderer,
+                           x1,
+                           y1 + Section( DecentForms.SectionType.EDGE_TOP_LEFT ).Height,
+                           rect.Height - 2 * Section( DecentForms.SectionType.EDGE_TOP ).Height,
+                           Section( DecentForms.SectionType.EDGE_LEFT ),
+                           dwNCColor );
+          }
+          else
+          {
+            Renderer.RenderTextureSection2d( x1, y1 + Section( DecentForms.SectionType.EDGE_TOP_LEFT ).Height, Section( DecentForms.SectionType.EDGE_LEFT ), dwNCColor, -1, rect.Height - 2 * Section( DecentForms.SectionType.EDGE_TOP ).Height );
+          }
+          if ( ( VisualFlags & DecentForms.VisualFlagType.REPEAT_BORDER ) == DecentForms.VisualFlagType.REPEAT_BORDER )
+          {
+            RenderRepeatV( Renderer,
+                           x2 - Section( DecentForms.SectionType.EDGE_RIGHT ).Width,
+                           y1 + Section( DecentForms.SectionType.EDGE_TOP_LEFT ).Height,
+                           rect.Height - 2 * Section( DecentForms.SectionType.EDGE_TOP ).Height,
+                           Section( DecentForms.SectionType.EDGE_RIGHT ),
+                           dwNCColor );
+          }
+          else
+          {
+            Renderer.RenderTextureSection2d( x2 - Section( DecentForms.SectionType.EDGE_RIGHT ).Width, y1 + Section( DecentForms.SectionType.EDGE_TOP_LEFT ).Height, Section( DecentForms.SectionType.EDGE_RIGHT ), dwNCColor, -1, rect.Height - 2 * Section( DecentForms.SectionType.EDGE_TOP ).Height );
+          }
+          Renderer.RenderTextureSection2d( x1, y2 - Section( DecentForms.SectionType.EDGE_BOTTOM_LEFT ).Height, Section( DecentForms.SectionType.EDGE_BOTTOM_LEFT ), dwNCColor );
+          if ( ( VisualFlags & DecentForms.VisualFlagType.REPEAT_BORDER ) == DecentForms.VisualFlagType.REPEAT_BORDER )
+          {
+            RenderRepeatH( Renderer,
+                           x1 + Section( DecentForms.SectionType.EDGE_TOP_LEFT ).Width,
+                           y2 - Section( DecentForms.SectionType.EDGE_BOTTOM ).Height,
+                           rect.Width - Section( DecentForms.SectionType.EDGE_TOP_LEFT ).Width - Section( DecentForms.SectionType.EDGE_TOP_RIGHT ).Width,
+                           Section( DecentForms.SectionType.EDGE_BOTTOM ),
+                           dwNCColor );
+          }
+          else
+          {
+            Renderer.RenderTextureSection2d( x1 + Section( DecentForms.SectionType.EDGE_TOP_LEFT ).Width, y2 - Section( DecentForms.SectionType.EDGE_BOTTOM ).Height, Section( DecentForms.SectionType.EDGE_BOTTOM ), dwNCColor, rect.Width - Section( DecentForms.SectionType.EDGE_BOTTOM_LEFT ).Width - Section( DecentForms.SectionType.EDGE_BOTTOM_RIGHT ).Width, -1 );
+          }
+          Renderer.RenderTextureSection2d( x2 - Section( DecentForms.SectionType.EDGE_BOTTOM_RIGHT ).Width, y2 - Section( DecentForms.SectionType.EDGE_BOTTOM_RIGHT ).Height, Section( DecentForms.SectionType.EDGE_BOTTOM_RIGHT ), dwNCColor );
+        }
+        */
+      }
+      else if ( ( EdgeType & DecentForms.VisualFlagType.SUNKEN_BORDER ) != 0 )
+      {
+        /*
+        if ( ( !UseSectionsIfAvailable )
+        || ( Section( DecentForms.SectionType.SUNKEN_EDGE_TOP_LEFT ) == null )
+        || ( Section( DecentForms.SectionType.SUNKEN_EDGE_TOP ) == null )
+        || ( Section( DecentForms.SectionType.SUNKEN_EDGE_TOP_RIGHT ) == null )
+        || ( Section( DecentForms.SectionType.SUNKEN_EDGE_LEFT ) == null )
+        || ( Section( DecentForms.SectionType.SUNKEN_EDGE_RIGHT ) == null )
+        || ( Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_LEFT ) == null )
+        || ( Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM ) == null )
+        || ( Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT ) == null ) )
+        {
+          // per Hand zeichnen
+          Renderer.SetTexture( 0, null );
+
+          Renderer.RenderQuad2d( x1, y1, x2 - x1 - 1, 1, Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+          Renderer.RenderQuad2d( x1, y1, 1, y2 - y1 - 1, Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+
+          Renderer.RenderQuad2d( x1 + 1, y1 + 1, x2 - x1 - 2, 1, Color( DecentForms.ColorIndex.BTNSHADOW ) );
+          Renderer.RenderQuad2d( x1 + 1, y1 + 1, 1, y2 - y1 - 2, Color( DecentForms.ColorIndex.BTNSHADOW ) );
+
+          Renderer.RenderQuad2d( x2 - 2, y1 + 2, 1, y2 - y1 - 2, Color( DecentForms.ColorIndex.THREEDDLIGHT ) );
+          Renderer.RenderQuad2d( x1 + 2, y2 - 2, x2 - x1 - 2, 1, Color( DecentForms.ColorIndex.THREEDDLIGHT ) );
+
+          Renderer.RenderQuad2d( x2 - 1, y1 + 1, 1, y2 - y1 - 1, Color( DecentForms.ColorIndex.BTNHIGHLIGHT ) );
+          Renderer.RenderQuad2d( x1 + 1, y2 - 1, x2 - x1 - 1, 1, Color( DecentForms.ColorIndex.BTNHIGHLIGHT ) );
+        }
+        else
+        {
+          System.UInt32     dwNCColor = Color( DecentForms.ColorIndex.NC_AREA );
+          Renderer.RenderTextureSection2d( x1, y1, Section( DecentForms.SectionType.SUNKEN_EDGE_TOP_LEFT ), dwNCColor );
+          Renderer.RenderTextureSection2d( x1 + Section( DecentForms.SectionType.SUNKEN_EDGE_TOP_LEFT ).Width, y1, Section( DecentForms.SectionType.SUNKEN_EDGE_TOP ), dwNCColor, rect.Width - Section( DecentForms.SectionType.SUNKEN_EDGE_TOP_LEFT ).Width - Section( DecentForms.SectionType.SUNKEN_EDGE_TOP_RIGHT ).Width, -1 );
+          Renderer.RenderTextureSection2d( x2 - Section( DecentForms.SectionType.SUNKEN_EDGE_TOP_RIGHT ).Width, y1, Section( DecentForms.SectionType.SUNKEN_EDGE_TOP_RIGHT ), dwNCColor );
+          Renderer.RenderTextureSection2d( x1, y1 + Section( DecentForms.SectionType.SUNKEN_EDGE_TOP_LEFT ).Height, Section( DecentForms.SectionType.SUNKEN_EDGE_LEFT ), dwNCColor, -1, rect.Height - 2 * Section( DecentForms.SectionType.SUNKEN_EDGE_TOP ).Height );
+          Renderer.RenderTextureSection2d( x2 - Section( DecentForms.SectionType.SUNKEN_EDGE_RIGHT ).Width, y1 + Section( DecentForms.SectionType.SUNKEN_EDGE_TOP_LEFT ).Height, Section( DecentForms.SectionType.SUNKEN_EDGE_RIGHT ), dwNCColor, -1, rect.Height - 2 * Section( DecentForms.SectionType.SUNKEN_EDGE_TOP ).Height );
+          Renderer.RenderTextureSection2d( x1, y2 - Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_LEFT ).Height, Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_LEFT ), dwNCColor );
+          Renderer.RenderTextureSection2d( x1 + Section( DecentForms.SectionType.SUNKEN_EDGE_TOP_LEFT ).Width, y2 - Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM ).Height, Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM ), dwNCColor, rect.Width - Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_LEFT ).Width - Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT ).Width, -1 );
+          Renderer.RenderTextureSection2d( x2 - Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT ).Width, y2 - Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT ).Height, Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT ), dwNCColor );
+        }
+        */
+      }
+      else if ( ( EdgeType & DecentForms.VisualFlagType.FLAT_BORDER ) != 0 )
+      {
+        // per Hand zeichnen
+        switch ( section )
+        {
+          case DecentForms.SectionType.EDGE_TOP_LEFT:
+            FillRectangle( x1, y1, 1, 1, _Control.Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+            break;
+          case DecentForms.SectionType.EDGE_LEFT:
+            FillRectangle( x1, y1, 1, y2 - y1, _Control.Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+            break;
+          case DecentForms.SectionType.EDGE_BOTTOM_LEFT:
+            FillRectangle( x1, y1, 1, 1, _Control.Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+            break;
+          case DecentForms.SectionType.EDGE_TOP:
+            FillRectangle( x1, y1, x2 - x1, 1, _Control.Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+            break;
+          case DecentForms.SectionType.EDGE_TOP_RIGHT:
+            FillRectangle( x2 - 1, y1, 1, 1, _Control.Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+            break;
+          case DecentForms.SectionType.EDGE_RIGHT:
+            FillRectangle( x2 - 1, y1, 1, y2 - y1, _Control.Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+            break;
+          case DecentForms.SectionType.EDGE_BOTTOM:
+            FillRectangle( x1, y2 - 1, x2 - x1, 1, _Control.Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+            break;
+          case DecentForms.SectionType.EDGE_BOTTOM_RIGHT:
+            FillRectangle( x2 - 1, y2 - 1, 1, 1, _Control.Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+            break;
+        }
+      }
+    }
+
+
+
+    public virtual void DrawEdge( DecentForms.VisualFlagType EdgeType, GR.Math.Rectangle rect, bool UseSectionsIfAvailable = false )
+    {
+      if ( _Control == null )
+      {
+        return;
+      }
+
+      int   iX1 = rect.Left,
+            iY1 = rect.Top,
+            iX2 = rect.Right,
+            iY2 = rect.Bottom;
+
+      if ( ( EdgeType & DecentForms.VisualFlagType.RAISED_BORDER ) != 0 )
+      {
+        if ( ( !UseSectionsIfAvailable )
+        ||   ( _Control.Section( DecentForms.SectionType.EDGE_TOP_LEFT ) == null )
+        ||   ( _Control.Section( DecentForms.SectionType.EDGE_TOP ) == null )
+        ||   ( _Control.Section( DecentForms.SectionType.EDGE_TOP_RIGHT ) == null )
+        ||   ( _Control.Section( DecentForms.SectionType.EDGE_LEFT ) == null )
+        ||   ( _Control.Section( DecentForms.SectionType.EDGE_RIGHT ) == null )
+        ||   ( _Control.Section( DecentForms.SectionType.EDGE_BOTTOM_LEFT ) == null )
+        ||   ( _Control.Section( DecentForms.SectionType.EDGE_BOTTOM ) == null )
+        ||   ( _Control.Section( DecentForms.SectionType.EDGE_BOTTOM_RIGHT ) == null ) )
+        {
+          // per Hand zeichnen
+          FillRectangle( iX1, iY1, iX2 - iX1 - 1, 1, _Control.Color( DecentForms.ColorIndex.THREEDDLIGHT ) );
+          FillRectangle( iX1, iY1, 1, iY2 - iY1 - 1, _Control.Color( DecentForms.ColorIndex.THREEDDLIGHT ) );
+
+          FillRectangle( iX1 + 1, iY1 + 1, iX2 - iX1 - 2, 1, _Control.Color( DecentForms.ColorIndex.BTNHIGHLIGHT ) );
+          FillRectangle( iX1 + 1, iY1 + 1, 1, iY2 - iY1 - 2, _Control.Color( DecentForms.ColorIndex.BTNHIGHLIGHT ) );
+
+          FillRectangle( iX2 - 2, iY1 + 2, 1, iY2 - iY1 - 2, _Control.Color( DecentForms.ColorIndex.BTNSHADOW ) );
+          FillRectangle( iX1 + 2, iY2 - 2, iX2 - iX1 - 2, 1, _Control.Color( DecentForms.ColorIndex.BTNSHADOW ) );
+
+          FillRectangle( iX2 - 1, iY1 + 1, 1, iY2 - iY1 - 1, _Control.Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+          FillRectangle( iX1 + 1, iY2 - 1, iX2 - iX1 - 1, 1, _Control.Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+        }
+        else
+        {
+          System.UInt32     dwNCColor = _Control.Color( DecentForms.ColorIndex.NC_AREA );
+
+          DrawImage( _Control.Section( DecentForms.SectionType.EDGE_TOP_LEFT )!, iX1, iY1, dwNCColor );
+          if ( ( _Control.VisualFlags & DecentForms.VisualFlagType.REPEAT_BORDER ) == DecentForms.VisualFlagType.REPEAT_BORDER )
+          {
+            DrawRepeatH( iX1 + _Control.Section( DecentForms.SectionType.EDGE_TOP_LEFT )!.Width,
+                         iY1,
+                         rect.Width - _Control.Section( DecentForms.SectionType.EDGE_TOP_LEFT )!.Width - _Control.Section( DecentForms.SectionType.EDGE_TOP_RIGHT )!.Width,
+                         _Control.Section( DecentForms.SectionType.EDGE_TOP ),
+                         dwNCColor );
+          }
+          else
+          {
+            DrawImage( _Control.Section( DecentForms.SectionType.EDGE_TOP )!,
+                       iX1 + _Control.Section( DecentForms.SectionType.EDGE_TOP_LEFT )!.Width,
+                       iY1,
+                       rect.Width - _Control.Section( DecentForms.SectionType.EDGE_TOP_LEFT )!.Width - _Control.Section( DecentForms.SectionType.EDGE_TOP_RIGHT )!.Width,
+                       -1,
+                       dwNCColor );
+          }
+          DrawImage( _Control.Section( DecentForms.SectionType.EDGE_TOP_RIGHT )!, iX2 - _Control.Section( DecentForms.SectionType.EDGE_TOP_RIGHT )!.Width, iY1, dwNCColor );
+          if ( ( _Control.VisualFlags & DecentForms.VisualFlagType.REPEAT_BORDER ) == DecentForms.VisualFlagType.REPEAT_BORDER )
+          {
+            DrawRepeatV( iX1,
+                         iY1 + _Control.Section( DecentForms.SectionType.EDGE_TOP_LEFT )!.Height,
+                         rect.Height - 2 * _Control.Section( DecentForms.SectionType.EDGE_TOP )!.Height,
+                         _Control.Section( DecentForms.SectionType.EDGE_LEFT ),
+                         dwNCColor );
+          }
+          else
+          {
+            DrawImageSection( _Control.Section( DecentForms.SectionType.EDGE_LEFT )!,
+                              iX1, iY1 + _Control.Section( DecentForms.SectionType.EDGE_TOP_LEFT )!.Height,
+                              0, 0,
+                              -1, rect.Height - 2 * _Control.Section( DecentForms.SectionType.EDGE_TOP )!.Height,
+                              dwNCColor );
+          }
+          if ( ( _Control.VisualFlags & DecentForms.VisualFlagType.REPEAT_BORDER ) == DecentForms.VisualFlagType.REPEAT_BORDER )
+          {
+            DrawRepeatV( iX2 - _Control.Section( DecentForms.SectionType.EDGE_RIGHT )!.Width,
+                         iY1 + _Control.Section( DecentForms.SectionType.EDGE_TOP_LEFT )!.Height,
+                         rect.Height - 2 * _Control.Section( DecentForms.SectionType.EDGE_TOP )!.Height,
+                         _Control.Section( DecentForms.SectionType.EDGE_RIGHT ),
+                         dwNCColor );
+          }
+          else
+          {
+            DrawImageSection( _Control.Section( DecentForms.SectionType.EDGE_RIGHT )!,
+                              iX2 - _Control.Section( DecentForms.SectionType.EDGE_RIGHT )!.Width,
+                              iY1 + _Control.Section( DecentForms.SectionType.EDGE_TOP_LEFT )!.Height,
+                              0, 0,
+                              -1, rect.Height - 2 * _Control.Section( DecentForms.SectionType.EDGE_TOP )!.Height,
+                              dwNCColor );
+          }
+          DrawImage( _Control.Section( DecentForms.SectionType.EDGE_BOTTOM_LEFT )!,
+                     iX1, iY2 - _Control.Section( DecentForms.SectionType.EDGE_BOTTOM_LEFT )!.Height,
+                     dwNCColor );
+          if ( ( _Control.VisualFlags & DecentForms.VisualFlagType.REPEAT_BORDER ) == DecentForms.VisualFlagType.REPEAT_BORDER )
+          {
+            DrawRepeatH( iX1 + _Control.Section( DecentForms.SectionType.EDGE_TOP_LEFT )!.Width,
+                         iY2 - _Control.Section( DecentForms.SectionType.EDGE_BOTTOM )!.Height,
+                         rect.Width - _Control.Section( DecentForms.SectionType.EDGE_TOP_LEFT )!.Width - _Control.Section( DecentForms.SectionType.EDGE_TOP_RIGHT )!.Width,
+                         _Control.Section( DecentForms.SectionType.EDGE_BOTTOM ),
+                         dwNCColor );
+          }
+          else
+          {
+            DrawImageSection( _Control.Section( DecentForms.SectionType.EDGE_BOTTOM )!,
+                              iX1 + _Control.Section( DecentForms.SectionType.EDGE_TOP_LEFT )!.Width,
+                              iY2 - _Control.Section( DecentForms.SectionType.EDGE_BOTTOM )!.Height,
+                              0, 0,
+                              rect.Width - _Control.Section( DecentForms.SectionType.EDGE_BOTTOM_LEFT )!.Width - _Control.Section( DecentForms.SectionType.EDGE_BOTTOM_RIGHT )!.Width,
+                              -1,
+                              dwNCColor );
+          }
+          DrawImage( _Control.Section( DecentForms.SectionType.EDGE_BOTTOM_RIGHT )!,
+                     iX2 - _Control.Section( DecentForms.SectionType.EDGE_BOTTOM_RIGHT )!.Width,
+                     iY2 - _Control.Section( DecentForms.SectionType.EDGE_BOTTOM_RIGHT )!.Height,
+                     dwNCColor );
+        }
+      }
+      else if ( ( EdgeType & DecentForms.VisualFlagType.SUNKEN_BORDER ) != 0 )
+      {
+        if ( ( !UseSectionsIfAvailable )
+        || ( _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_TOP_LEFT ) == null )
+        || ( _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_TOP ) == null )
+        || ( _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_TOP_RIGHT ) == null )
+        || ( _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_LEFT ) == null )
+        || ( _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_RIGHT ) == null )
+        || ( _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_LEFT ) == null )
+        || ( _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM ) == null )
+        || ( _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT ) == null ) )
+        {
+          // per Hand zeichnen
+          FillRectangle( iX1, iY1, iX2 - iX1 - 1, 1, _Control.Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+          FillRectangle( iX1, iY1, 1, iY2 - iY1 - 1, _Control.Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+
+          FillRectangle( iX1 + 1, iY1 + 1, iX2 - iX1 - 2, 1, _Control.Color( DecentForms.ColorIndex.BTNSHADOW ) );
+          FillRectangle( iX1 + 1, iY1 + 1, 1, iY2 - iY1 - 2, _Control.Color( DecentForms.ColorIndex.BTNSHADOW ) );
+
+          FillRectangle( iX2 - 2, iY1 + 2, 1, iY2 - iY1 - 2, _Control.Color( DecentForms.ColorIndex.THREEDDLIGHT ) );
+          FillRectangle( iX1 + 2, iY2 - 2, iX2 - iX1 - 2, 1, _Control.Color( DecentForms.ColorIndex.THREEDDLIGHT ) );
+
+          FillRectangle( iX2 - 1, iY1 + 1, 1, iY2 - iY1 - 1, _Control.Color( DecentForms.ColorIndex.BTNHIGHLIGHT ) );
+          FillRectangle( iX1 + 1, iY2 - 1, iX2 - iX1 - 1, 1, _Control.Color( DecentForms.ColorIndex.BTNHIGHLIGHT ) );
+        }
+        else
+        {
+          System.UInt32     dwNCColor = _Control.Color( DecentForms.ColorIndex.NC_AREA );
+          DrawImage( _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_TOP_LEFT )!, iX1, iY1, dwNCColor );
+          DrawImageSection( _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_TOP )!,
+                            iX1 + _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_TOP_LEFT )!.Width,
+                            iY1,
+                            0, 0,
+                            rect.Width - _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_TOP_LEFT )!.Width - _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_TOP_RIGHT )!.Width,
+                            -1,
+                            dwNCColor );
+          DrawImage( _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_TOP_RIGHT )!,
+                     iX2 - _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_TOP_RIGHT )!.Width, iY1,
+                     dwNCColor );
+          DrawImageSection( _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_LEFT )!,
+                            iX1,
+                            iY1 + _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_TOP_LEFT )!.Height,
+                            0, 0,
+                            -1, rect.Height - 2 * _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_TOP )!.Height,
+                            dwNCColor );
+          DrawImageSection( _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_RIGHT )!,
+                            iX2 - _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_RIGHT )!.Width,
+                            iY1 + _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_TOP_LEFT )!.Height,
+                            0, 0,
+                            -1, rect.Height - 2 * _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_TOP )!.Height,
+                            dwNCColor );
+          DrawImage( _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_LEFT )!,
+                     iX1,
+                     iY2 - _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_LEFT )!.Height,
+                     dwNCColor );
+          DrawImageSection( _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM )!,
+                            iX1 + _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_TOP_LEFT )!.Width,
+                            iY2 - _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM )!.Height,
+                            0, 0,
+                            rect.Width - _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_LEFT )!.Width - _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT )!.Width,
+                            -1,
+                            dwNCColor );
+          DrawImage( _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT )!,
+                     iX2 - _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT )!.Width,
+                     iY2 - _Control.Section( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT )!.Height,
+                     dwNCColor );
+        }
+      }
+      else if ( ( EdgeType & DecentForms.VisualFlagType.FLAT_BORDER ) != 0 )
+      {
+        // per Hand zeichnen
+        FillRectangle( iX1, iY1, iX2 - iX1, 1, _Control.Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+        FillRectangle( iX1, iY1 + 1, 1, iY2 - iY1 - 2, _Control.Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+
+        FillRectangle( iX2 - 1, iY1 + 1, 1, iY2 - iY1 - 2, _Control.Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+        FillRectangle( iX1, iY2 - 1, iX2 - iX1, 1, _Control.Color( DecentForms.ColorIndex.THREEDDKSHADOW ) );
+      }
+    }
+
+
+
+    public void DrawEdge( DecentForms.VisualFlagType EdgeType, GR.Math.Rectangle rect )
+    {
+      DrawEdge( EdgeType, rect, true );
+    }
+
+
+
+    public virtual void DrawBackground( Rectangle area, DecentForms.ColorIndex colorIndex = DecentForms.ColorIndex.BTNFACE )
+    {
+      if ( _Control == null )
+      {
+        return;
+      }
+
+      if ( ( _Control.VisualFlags & DecentForms.VisualFlagType.TRANSPARENT_BKGND ) == 0 )
+      {
+        if ( _Control.Section( DecentForms.SectionType.BACKGROUND ) != null )
+        {
+          if ( ( _Control.VisualFlags & DecentForms.VisualFlagType.REPEAT_BKGND ) != 0 )
+          {
+            DrawTiled( area, _Control.Section( DecentForms.SectionType.BACKGROUND ), _Control.Color( colorIndex ) );
+          }
+          else
+          {
+            var image = _Control.Section( DecentForms.SectionType.BACKGROUND );
+            if ( image != null )
+            {
+              DrawImage( image,
+                         area.Left,
+                         area.Top,
+                         area.Width, area.Height,
+                         _Control.Color( colorIndex ) );
+            }
+            else
+            {
+              FillRectangle( area.Left, area.Top, area.Width, area.Height, _Control.Color( colorIndex ) );
+            }
+          }
+        }
+        else
+        {
+          FillRectangle( area.Left, area.Top, area.Width, area.Height, _Control.Color( colorIndex ) );
+        }
+      }
+    }
+
+
+
+    public void DrawRepeatH( int x, int y, int width, IImage? image, uint color )
+    {
+      if ( image == null )
+      {
+        return;
+      }
+      while ( width > 0 )
+      {
+        if ( image.Width <= width )
+        {
+          DrawImage( image, x, y, color );
+          width -= image.Width;
+          x     += image.Width;
+        }
+        else
+        {
+          // only need part of the section
+          DrawImageSection( image, x, y, 0, 0, width, image.Height, color );
+          return;
+        }
+      }
+    }
+
+
+
+    public void DrawRepeatV( int x, int y, int height, IImage? image, uint color )
+    {
+      if ( image == null )
+      {
+        return;
+      }
+      while ( height > 0 )
+      {
+        if ( image.Height <= height )
+        {
+          DrawImage( image, x, y, color );
+          height -= image.Height;
+          y += image.Height;
+        }
+        else
+        {
+          // only need part of the section
+          DrawImageSection( image, x, y, 0, 0, image.Width, height, color );
+          return;
+        }
+      }
+    }
+
+
+
+    public void DrawTiled( Rectangle area, IImage? image, uint color )
+    {
+      if ( image == null )
+      {
+        return;
+      }
+      int     xRest = area.Width % image.Width;
+      int     yRest = area.Height % image.Height;
+
+      for ( int i = 0; i < area.Width / image.Width; ++i )
+      {
+        for ( int j = 0; j < area.Height / image.Height; ++j )
+        {
+          DrawImage( image,
+                     area.Left + i * image.Width,
+                     area.Top + j * image.Height,
+                     color );
+        }
+        if ( yRest != 0 )
+        {
+          DrawImageSection( image,
+                            area.Left + i * image.Width,
+                            area.Top + ( area.Height / image.Height ) * image.Height,
+                            0, 0,
+                            image.Width, yRest,
+                            color );
+        }
+      }
+      if ( xRest != 0 )
+      {
+        for ( int j = 0; j < area.Height / image.Height; ++j )
+        {
+          DrawImageSection( image,
+                            area.Left + ( area.Width / image.Width ) * image.Width,
+                            area.Top + j * image.Height,
+                            0, 0,
+                            xRest, image.Height,
+                            color );
+        }
+      }
+      if ( ( xRest != 0 )
+      &&   ( yRest != 0 ) )
+      {
+        DrawImageSection( image,
+                          area.Left + ( area.Width / image.Width ) * image.Width,
+                          area.Top + ( area.Height / image.Height ) * image.Height,
+                          0, 0,
+                          xRest, yRest,
+                          color );
+      }
+    }
+
     public void FillSunkenRectangle( int X, int Y, int Width, int Height, uint BaseColor )
     {
       var   highlightPen  = LightenColor( BaseColor );
       var   darkPen       = DarkenColor( BaseColor );
       var   darkShadowPen = DarkenColor( DarkenColor( BaseColor ) );
       var   fillBrush     = BaseColor;
-
-      X -= _DisplayOffsetX;
-      Y -= _DisplayOffsetY;
 
       FillRectangle( X, Y, Width, Height, fillBrush );
       DrawLine( X, Y, X + Width - 2, Y, darkShadowPen );
@@ -172,34 +733,304 @@ namespace DecentForms
 
     public abstract void FillRectangle( int X, int Y, int Width, int Height, uint BaseColor );
 
-    public abstract void DrawText( IFont? Font, string Text, int BoundsX, int BoundsY, int Width, int Height, TextAlignment Alignment, int DX = 0, int DY = 0 );
-
     public static float DPIX { get; set; }
     public static float DPIY { get; set; }
     public abstract IImage? GetImageStretchedDPI( IImage? imageIn );
+    public abstract IImage? CreateImage( string imageDataHex, int width, int height, GR.Image.ImageFormat format );
 
 
 
-    public void DrawText( string Text, int BoundsX, int BoundsY, int Width, int Height, TextAlignment Alignment, int DX = 0, int DY = 0 )
+    public void DrawDisabledText( string Text, int BoundsX, int BoundsY, int Width, int Height, TextAlignment Alignment, int DX = 0, int DY = 0 )
     {
-      DrawText( _Control.Font, Text, BoundsX, BoundsY, Width, Height, Alignment, DX, DY );
+      if ( ( _Control == null )
+      ||   ( _Control?.Font == null ) )
+      {
+        return;
+      }
+      DrawText( Text, BoundsX, BoundsY, Width, Height, Alignment, DarkenColor( DarkenColor( ColorControlBackground ) ), DX, DY );
     }
 
 
 
-    public abstract void DrawText( IFont? Font, string Text, int BoundsX, int BoundsY, int Width, int Height, TextAlignment Alignment, uint Color );
-
-
-
-    public void DrawText( string Text, int BoundsX, int BoundsY, int Width, int Height, TextAlignment Alignment, uint Color )
+    public void DrawText( string Text, int BoundsX, int BoundsY, int Width, int Height, TextAlignment Alignment, uint Color = 0, int DX = 0, int DY = 0 )
     {
-      DrawText( _Control.Font, Text, BoundsX, BoundsY, Width, Height, Alignment, Color );
+      if ( Color == 0 )
+      {
+        Color = ColorControlText;
+      }
+      DrawText( _Control?.Font, Text, BoundsX, BoundsY, Width, Height, Alignment, Color, DX, DY );
     }
 
 
 
-    public abstract void DrawDisabledText( string Text, int BoundsX, int BoundsY, int Width, int Height, TextAlignment Alignment, int DX = 0, int DY = 0 );
     public abstract void DrawFocusRect( int X, int Y, int Width, int Height, uint Color );
+
+
+
+    protected void WrapText( string strText, ref GR.Math.Rectangle rectText, List<string> lines, bool bCalcRect )
+    {
+      lines.Clear();
+
+      if ( _Control?.Font == null )
+      {
+        return;
+      }
+
+      // jetzt Text schnippeln
+      string        strDummy = strText;
+
+      int           iPos = -1;
+      var    rcResult = new GR.Math.Rectangle();
+
+      do
+      {
+        ++iPos;
+        if ( iPos >= (int)strDummy.Length )
+        {
+          lines.Add( strDummy );
+          if ( bCalcRect )
+          {
+            int   iPixelLength = _Control.Font.MeasureText( strDummy ).Width;
+            if ( iPixelLength > rcResult.Width )
+            {
+              rcResult.Width = iPixelLength;
+            }
+          }
+          break;
+        }
+        if ( strDummy[iPos] < 32 )
+        {
+          if ( strDummy[iPos] == 10 )
+          {
+            // Linebreak
+            lines.Add( strDummy.Substring( 0, iPos ) );
+            strDummy = strDummy.Substring( iPos + 1 );
+            iPos = -1;
+            continue;
+          }
+
+          strDummy.Remove( iPos, 1 );
+          --iPos;
+          continue;
+        }
+        if ( ( strDummy[iPos] == '\\' )   // erzwungener Umbruch
+        &&   ( iPos < (int)strDummy.Length )
+        &&   ( strDummy[iPos + 1] == 'n' ) )
+        {
+          if ( bCalcRect )
+          {
+            int   iPixelLength = _Control.Font.MeasureText( strDummy.Substring( 0, iPos ) ).Width;
+            if ( iPixelLength > rcResult.Width )
+            {
+              rcResult.Width = iPixelLength;
+            }
+          }
+          lines.Add( strDummy.Substring( 0, iPos ) );
+          strDummy = strDummy.Substring( iPos + 2 );
+          iPos = -1;
+        }
+        else if ( _Control.Font.MeasureText( strDummy.Substring( 0, iPos ) ).Width >= rectText.Width )
+        {
+          if ( strDummy[iPos] != '\n' )
+          {
+            // hier muß noch eine passende Stelle (Leerzeichen) gefunden werden
+            int   iNewPos = iPos;
+            do
+            {
+              iNewPos--;
+              if ( iNewPos <= 0 )
+              {
+                iNewPos = iPos;
+                break;
+              }
+            }
+            while ( strDummy[iNewPos] != ' ' );
+            iPos = iNewPos;
+          }
+          if ( bCalcRect )
+          {
+            int   iPixelLength = _Control.Font.MeasureText( strDummy.Substring( 0, iPos ) ).Width;
+            if ( iPixelLength > rcResult.Width )
+            {
+              rcResult.Width = iPixelLength;
+            }
+          }
+          lines.Add( strDummy.Substring( 0, iPos ) );
+          strDummy = strDummy.Substring( iPos + 1 );
+          iPos = -1;
+        }
+      }
+      while ( strDummy.Length > 0 );
+
+      if ( bCalcRect )
+      {
+        rcResult.Height = lines.Count * _Control.Font.MeasureText( "" ).Height;
+        rectText = rcResult;
+      }
+    }
+
+
+
+    protected void BreakText( string strText, ref GR.Math.Rectangle rectResult, List<string> vectText, bool bCalcRect )
+    {
+      vectText.Clear();
+
+      if ( _Control?.Font == null )
+      {
+        return;
+      }
+
+      // jetzt Text schnippeln
+      string        strDummy = strText;
+
+      int   iPos = -1;
+      var   rcResult = new GR.Math.Rectangle();
+
+      do
+      {
+        ++iPos;
+        if ( iPos >= strDummy.Length )
+        {
+          vectText.Add( strDummy );
+          if ( bCalcRect )
+          {
+            int   iPixelLength = _Control.Font.MeasureText( strDummy ).Width;
+            if ( iPixelLength > rcResult.Width )
+            {
+              rcResult.Width = iPixelLength;
+            }
+          }
+          break;
+        }
+        if ( (int)strDummy[iPos] < 32 )
+        {
+          if ( strDummy[iPos] == 10 )
+          {
+            // Linebreak
+            vectText.Add( strDummy.Substring( 0, iPos ) );
+            strDummy = strDummy.Substring( iPos + 1 );
+            iPos = -1;
+            continue;
+          }
+
+          strDummy.Remove( iPos, 1 );
+          --iPos;
+          continue;
+        }
+        if ( ( strDummy[iPos] == '\\' )   // erzwungener Umbruch
+        && ( iPos < strDummy.Length )
+        && ( strDummy[iPos + 1] == 'n' ) )
+        {
+          if ( bCalcRect )
+          {
+            int   iPixelLength = _Control.Font.MeasureText( strDummy.Substring( 0, iPos ) ).Width;
+            if ( iPixelLength > rcResult.Width )
+            {
+              rcResult.Width = iPixelLength;
+            }
+          }
+          vectText.Add( strDummy.Substring( 0, iPos ) );
+          strDummy = strDummy.Substring( iPos + 2 );
+          iPos = -1;
+        }
+      }
+      while ( strDummy.Length > 0 );
+
+      if ( bCalcRect )
+      {
+        rcResult.Height = vectText.Count * _Control.Font.MeasureText( "" ).Height;
+        rectResult = rcResult;
+      }
+    }
+
+
+
+    public void DrawText( IFont? font, string text, int x, int y, int width, int height, TextAlignment alignment, uint Color, int DX = 0, int DY = 0 )
+    {
+      if ( font == null )
+      {
+        if ( _Control?.Font == null )
+        {
+          return;
+        }
+        font = _Control.Font;
+      }
+      bool needsMeasure = false;
+      if ( ( ( alignment & TextAlignment.CENTERED_H ) == TextAlignment.CENTERED_H )
+      ||   ( ( alignment & TextAlignment.CENTERED_H ) == TextAlignment.RIGHT ) )
+      {
+        needsMeasure = true;
+      }
+      if ( ( ( alignment & TextAlignment.CENTERED_V ) == TextAlignment.CENTERED_V )
+      ||   ( ( alignment & TextAlignment.CENTERED_V ) == TextAlignment.BOTTOM ) )
+      {
+        needsMeasure = true;
+      }
+
+      var lines = new List<string>();
+      var rectText = new Rectangle( 0, 0, width, height );
+
+      if ( ( alignment & TextAlignment.AUTOWRAP ) != 0 )
+      {
+        WrapText( text, ref rectText, lines, false );
+      }
+      else
+      {
+        var rectTemp = new GR.Math.Rectangle();
+        BreakText( text, ref rectTemp, lines, false );
+      }
+
+      int textHeight = 0;
+      if ( needsMeasure )
+      {
+        var measure = font.MeasureText( text );
+        textHeight  = measure.Height;
+      }
+
+      x += DX;
+      y += DY;
+      if ( ( alignment & TextAlignment.CENTERED_V ) == TextAlignment.CENTERED_V )
+      {
+        y += ( height - textHeight * lines.Count ) / 2;
+      }
+      if ( ( alignment & TextAlignment.CENTERED_V ) == TextAlignment.BOTTOM )
+      {
+        y += height - textHeight * lines.Count;
+      }
+      for ( int i = 0; i < lines.Count; i++ )
+      {
+        var line = lines[i];
+
+        int xx = x;
+        int yy = y + i * textHeight;
+        int w = 0;
+        int h = 0;
+        if ( needsMeasure )
+        {
+          var measure = font.MeasureText( line );
+          w = measure.Width;
+          h = measure.Height;
+        }
+
+        if ( ( alignment & TextAlignment.CENTERED_H ) == TextAlignment.CENTERED_H )
+        {
+          xx += ( width - w ) / 2;
+        }
+        if ( ( alignment & TextAlignment.CENTERED_H ) == TextAlignment.RIGHT )
+        {
+          xx += width - w;
+        }
+
+        xx += _DisplayOffsetX;
+        yy += _DisplayOffsetY;
+
+        InternalDrawText( font, xx, yy, line, Color );
+      }
+    }
+
+
+
+    public abstract void InternalDrawText( IFont font, int xx, int yy, string line, uint color );
 
 
 
@@ -216,6 +1047,10 @@ namespace DecentForms
 
     public void RenderButton( bool MouseOver, bool Pushed, bool IsDefault, Button.ButtonStyle Style )
     {
+      if ( _Control == null )
+      {
+        return;
+      }
       RenderButton( MouseOver, Pushed, IsDefault, Style, new GR.Math.Rectangle( 0, 0, _Control.Width, _Control.Height ) );
     }
 
@@ -223,20 +1058,23 @@ namespace DecentForms
 
     internal void RenderButton( bool MouseOver, bool Pushed, bool IsDefault, Button.ButtonStyle Style, GR.Math.Rectangle Rect )
     {
-      Rect.Offset( -_DisplayOffsetX, -_DisplayOffsetY );
+      if ( _Control == null )
+      {
+        return;
+      }
 
       IImage?   imageToDraw = null;
       if ( _Control is Button )
       {
-        imageToDraw = ( (Button)_Control ).Image;
+        imageToDraw = _Control.CustomSection( CustomTextureSections.BUTTON );
       }
       else if ( _Control is RadioButton )
       {
         imageToDraw = ( (RadioButton)_Control ).Image;
       }
-      else if ( _Control is CheckBox )
+      else if ( _Control is Checkbox )
       {
-        imageToDraw = ( (CheckBox)_Control ).Image;
+        imageToDraw = ( (Checkbox)_Control ).Image;
       }
       if ( ( imageToDraw != null ) 
       &&   ( !_Control.Enabled ) )
@@ -270,7 +1108,7 @@ namespace DecentForms
             {
               DrawImageCentered( imageToDraw, Rect, 0, 1 );
             }
-            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED, 0, 1 );
+            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED, _Control.Color( ColorIndex.BTNTEXT ), 0, 1 );
           }
           else if ( MouseOver )
           {
@@ -280,7 +1118,7 @@ namespace DecentForms
             {
               DrawImageCentered( imageToDraw, Rect );
             }
-            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED );
+            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED, _Control.Color( ColorIndex.BTNTEXT ) );
           }
           else
           {
@@ -289,7 +1127,7 @@ namespace DecentForms
             {
               DrawImageCentered( imageToDraw, Rect );
             }
-            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED );
+            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED, _Control.Color( ColorIndex.BTNTEXT ) );
           }
           if ( IsDefault )
           {
@@ -315,7 +1153,7 @@ namespace DecentForms
             {
               DrawImageCentered( imageToDraw, Rect, 0, 1 );
             }
-            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED, 0, 1 );
+            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED, _Control.Color( ColorIndex.BTNTEXT ), 0, 1 );
           }
           else if ( MouseOver )
           {
@@ -325,7 +1163,7 @@ namespace DecentForms
             {
               DrawImageCentered( imageToDraw, Rect );
             }
-            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED );
+            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED, _Control.Color( ColorIndex.BTNTEXT ) );
           }
           else
           {
@@ -335,7 +1173,7 @@ namespace DecentForms
             {
               DrawImageCentered( imageToDraw, Rect );
             }
-            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED );
+            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED, _Control.Color( ColorIndex.BTNTEXT ) );
           }
           if ( IsDefault )
           {
@@ -354,7 +1192,12 @@ namespace DecentForms
 
     public void RenderCheckBox( string Text, ContentAlignment Alignment, bool MouseOver, bool Pushed, bool Checked )
     {
-      var checkBox = (CheckBox)_Control;
+      if ( _Control == null )
+      {
+        return;
+      }
+
+      var checkBox = (Checkbox)_Control;
 
       if ( checkBox.Appearance == Appearance.Normal )
       {
@@ -363,7 +1206,7 @@ namespace DecentForms
 
         var textRect = checkBox.GetTextRect();
         SetClip( textRect );
-        DrawText( Text, textRect.Left, textRect.Top, textRect.Width, textRect.Height, TextAlignment.CENTERED, ColorControlText );
+        DrawText( Text, textRect.Left, textRect.Top, textRect.Width, textRect.Height, TextAlignment.CENTERED_H, checkBox.Color( ColorIndex.WINDOWTEXT ) );
       }
       else
       {
@@ -373,7 +1216,71 @@ namespace DecentForms
 
 
 
-    protected abstract void SetClip( Rectangle clipRect );
+    public void SetClip( Rectangle clipRect )
+    {
+      SetClip( clipRect.Left, clipRect.Top, clipRect.Width, clipRect.Height );
+    }
+
+
+
+    public void SetClip( int x, int y, int width, int height )
+    {
+      x += _DisplayOffsetX;
+      y += _DisplayOffsetY;
+
+      if ( ( x + width <= _internalClipRect.Left )
+      ||   ( x >= _internalClipRect.Right )
+      ||   ( y + height <= _internalClipRect.Top )
+      ||   ( y >= _internalClipRect.Bottom ) )
+      {
+        _nothingIsVisible = true;
+        width = 0;
+        height = 0;
+        return;
+      }
+      if ( x < _internalClipRect.Left )
+      {
+        width -= _internalClipRect.Left - x;
+        x = _internalClipRect.Left;
+      }
+      if ( x + width >= _internalClipRect.Right )
+      {
+        width = _internalClipRect.Right - x;
+      }
+      if ( y < _internalClipRect.Top )
+      {
+        width -= _internalClipRect.Top - y;
+        y = _internalClipRect.Top;
+      }
+      if ( y + height >= _internalClipRect.Bottom )
+      {
+        height = _internalClipRect.Bottom - y;
+      }
+      if ( ( width <= 0 )
+      ||   ( height <= 0 ) )
+      {
+        _nothingIsVisible = true;
+      }
+      else
+      {
+        _nothingIsVisible = false;
+        PerformSetClip( x, y, width, height );
+      }
+    }
+
+
+
+    public void RestoreClipping()
+    {
+      PerformSetClip( _internalClipRect.Left - _DisplayOffsetX, _internalClipRect.Top - _DisplayOffsetY,
+                      _internalClipRect.Width, _internalClipRect.Height );
+    }
+
+
+
+    public abstract void PerformSetClip( int x, int y, int width, int height );
+
+    public abstract Rectangle GetClipRect();
 
     public abstract IImage? GetGrayScaleBitmap( IImage Image );
 
@@ -381,6 +1288,11 @@ namespace DecentForms
 
     public void RenderRadioButton( string Text, ContentAlignment Alignment, bool MouseOver, bool Pushed, bool Checked )
     {
+      if ( _Control == null )
+      {
+        return;
+      }
+
       var checkBox = (RadioButton)_Control;
 
       var checkRect = checkBox.GetRadioRect();
@@ -388,14 +1300,19 @@ namespace DecentForms
 
       var textRect = checkBox.GetTextRect();
       SetClip( textRect );
-      DrawText( Text, textRect.Left, textRect.Top, textRect.Width, textRect.Height, TextAlignment.CENTERED, ColorControlText );
+      DrawText( Text, textRect.Left, textRect.Top, textRect.Width, textRect.Height, checkBox.TextAlignment, _Control.Color( ColorIndex.WINDOWTEXT ) );
     }
 
 
 
     private void DrawRadioButton( GR.Math.Rectangle CheckRect, bool MouseOver, bool Checked )
     {
-      uint    color = ( MouseOver ? ColorControlBackgroundMouseOver: ColorControlBorderFlat );
+      if ( _Control == null )
+      {
+        return;
+      }
+
+      uint    color = ( MouseOver ? ColorControlBackgroundMouseOver : _Control.Color( ColorIndex.THIN_BORDER ) );
       DrawCircle( CheckRect.Left, CheckRect.Top, CheckRect.Width, CheckRect.Height, color );
       if ( Checked )
       {
@@ -407,8 +1324,6 @@ namespace DecentForms
 
     public void RenderSlider( int X, int Y, int Width, int Height, bool MouseOver, bool Pushed )
     {
-      X -= _DisplayOffsetX;
-      Y -= _DisplayOffsetY;
       if ( Pushed )
       {
         FillSunkenRectangle( X, Y, Width, Height, ColorControlBackgroundSelected );
@@ -425,24 +1340,30 @@ namespace DecentForms
 
 
 
-    public abstract void DrawImage( IImage Image, int X, int Y );
-    public abstract void DrawImage( IImage Image, int X, int Y, int Width, int Height );
-    public abstract void DrawImage( IImage Image, GR.Math.Rectangle ImageRect );
+    public abstract void DrawImage( IImage Image, int X, int Y, uint color = 0xffffffff );
+    public abstract void DrawImage( IImage Image, int X, int Y, int Width, int Height, uint color = 0xffffffff );
+    public abstract void DrawImage( IImage Image, GR.Math.Rectangle ImageRect, uint color = 0xffffffff );
     public abstract void DrawImageCentered( IImage Image, GR.Math.Rectangle ImageRect, int DX = 0, int DY = 0 );
 
+    public abstract void DrawImageSection( IImage image, int x, int y, int xOffset, int yOffset, int width, int height, uint color = 0xffffffff ); 
 
 
 
     public void RenderTreeViewExpansionToggle( bool IsExpanded, GR.Math.Rectangle Rect )
     {
+      if ( _Control == null )
+      {
+        return;
+      }
+
       int     rectSize = Rect.Height;
 
-      DrawRectangle( Rect.Left, Rect.Top, Rect.Width, Rect.Height, ColorControlBorderFlat );
-      DrawLine( Rect.Left + 2, Rect.Top + rectSize / 2, Rect.Right - 3, Rect.Top + rectSize / 2, ColorControlBorderFlat );
+      DrawRectangle( Rect.Left, Rect.Top, Rect.Width, Rect.Height, _Control.Color( ColorIndex.THIN_BORDER ) );
+      DrawLine( Rect.Left + 2, Rect.Top + rectSize / 2, Rect.Right - 3, Rect.Top + rectSize / 2, _Control.Color( ColorIndex.THIN_BORDER ) );
 
       if ( !IsExpanded )
       {
-        DrawLine( Rect.Left + Rect.Width / 2, Rect.Top + 2, Rect.Left + Rect.Width / 2, Rect.Bottom - 3, ColorControlBorderFlat );
+        DrawLine( Rect.Left + Rect.Width / 2, Rect.Top + 2, Rect.Left + Rect.Width / 2, Rect.Bottom - 3, _Control.Color( ColorIndex.THIN_BORDER ) );
       }
     }
 
@@ -450,6 +1371,10 @@ namespace DecentForms
 
     internal void RenderBorder()
     {
+      if ( _Control == null )
+      {
+        return;
+      }
       switch ( _Control.BorderStyle )
       {
         case BorderStyle.RAISED:
@@ -459,7 +1384,7 @@ namespace DecentForms
           DrawSunkenRectangle( 0, 0, _Control.Width, _Control.Height, ColorControlBackground );
           break;
         case BorderStyle.FLAT:
-          DrawRectangle( 0, 0, _Control.Width, _Control.Height, ColorControlBorderFlat );
+          DrawRectangle( 0, 0, _Control.Width, _Control.Height, _Control.Color( ColorIndex.THIN_BORDER ) );
           break;
       }
     }
@@ -482,9 +1407,6 @@ namespace DecentForms
       var   highlightPen  = ColoredPen( LightenColor( BaseColor ) );
       var   darkPen       = ColoredPen( DarkenColor( BaseColor ) );
       var   darkShadowPen = ColoredPen( DarkenColor( DarkenColor( BaseColor ) ) );
-
-      X -= _DisplayOffsetX;
-      Y -= _DisplayOffsetY;
 
       _G.DrawLine( regularPen, X, Y, X, Y + Height - 2 );
       _G.DrawLine( regularPen, X, Y + Height - 1, X + 1, Y + Height - 2 );
@@ -514,6 +1436,54 @@ namespace DecentForms
 
 
 
+    /*
+    internal void RenderTabControl()
+    {
+      var tabControl = (TabControl)_Control;
+
+      int   X = 0;
+      int   Y = tabControl._TabHeight;
+      int   Width = tabControl.ClientSize.Width;
+      int   Height = tabControl.ClientSize.Height - tabControl._TabHeight;
+
+      // bottom, left, right border
+      uint BaseColor = ColorControlActiveBackground;
+      var   regularPen    = ColoredPen( BaseColor );
+      var   highlightPen  = ColoredPen( LightenColor( BaseColor ) );
+      var   darkPen       = ColoredPen( DarkenColor( BaseColor ) );
+      var   darkShadowPen = ColoredPen( DarkenColor( DarkenColor( BaseColor ) ) );
+
+      X += _DisplayOffsetX;
+      Y += _DisplayOffsetY;
+
+      _G.DrawLine( regularPen, X, Y, X, Y + Height - 2 );
+      _G.DrawLine( regularPen, X, Y + Height - 1, X + 1, Y + Height - 2 );
+
+      _G.DrawLine( highlightPen, X + 1, Y + 1, X + 1, Y + Height - 3 );
+      _G.DrawLine( darkPen, X + Width - 2, Y + 2, X + Width - 2, Y + Height - 2 );
+      _G.DrawLine( darkPen, X + 2, Y + Height - 2, X + Width - 3, Y + Height - 2 );
+      _G.DrawLine( darkShadowPen, X + Width - 1, Y + 1, X + Width - 1, Y + Height - 1 );
+      _G.DrawLine( darkShadowPen, X + 1, Y + Height - 1, X + Width - 2, Y + Height - 1 );
+
+      int     rightestX = 0;
+      for ( int i = 0; i < tabControl.TabPages.Count; ++i )
+      {
+        var rect = tabControl.GetTabRect( i );
+        rightestX = rect.Right;
+
+        RenderTabControlTab( rect, tabControl.TabPages[i].Text, tabControl.MouseOverItem == i, tabControl.SelectedIndex == i );
+      }
+
+      // top border of tab control body to the right of tabs
+      if ( rightestX < tabControl.ClientSize.Width )
+      {
+        _G.DrawLine( highlightPen, rightestX + 1, Y - 1, tabControl.ClientSize.Width, Y - 1 );
+      }
+    }
+    */
+    
+    
+    
     private void RenderTabControlTab( GR.Math.Rectangle Rect, string Text, bool MouseOver, bool Selected )
     {
       if ( Selected )
@@ -529,9 +1499,6 @@ namespace DecentForms
         var   darkPen       = DarkenColor( baseColor );
         var   darkShadowPen = DarkenColor( DarkenColor( baseColor ) );
 
-        X -= _DisplayOffsetX;
-        Y -= _DisplayOffsetY;
-
         FillRectangle( X, Y, Width, Height, baseColor );
 
         DrawLine( X, Y, X + Width - 2, Y, regularPen );
@@ -544,7 +1511,7 @@ namespace DecentForms
         DrawLine( X + Width - 2, Y + 2, X + Width - 2, Y + Height - 2, darkPen );
         DrawLine( X + Width - 1, Y + 1, X + Width - 1, Y + Height - 1, darkShadowPen );
 
-        DrawText( Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED );
+        DrawText( Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED_H );
       }
       else
       {
@@ -558,9 +1525,6 @@ namespace DecentForms
         var   highlightPen  = LightenColor( baseColor );
         var   darkPen       = DarkenColor( baseColor );
         var   darkShadowPen = DarkenColor( DarkenColor( baseColor ) );
-
-        X -= _DisplayOffsetX;
-        Y -= _DisplayOffsetY;
 
         if ( MouseOver )
         {
@@ -581,7 +1545,7 @@ namespace DecentForms
         DrawLine( X + Width - 2, Y + 2, X + Width - 2, Y + Height - 2, darkPen );
         DrawLine( X + Width - 1, Y + 1, X + Width - 1, Y + Height - 1, darkShadowPen );
 
-        DrawText( Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED, 0, 2 );
+        DrawText( Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED_H, 0, 2 );
       }
     }
 
@@ -605,7 +1569,12 @@ namespace DecentForms
 
     private void DrawCheckBox( GR.Math.Rectangle CheckRect, bool MouseOver, bool Checked )
     {
-      uint    color = ColorControlBorderFlat;
+      if ( _Control == null )
+      {
+        return;
+      }
+
+      uint    color = _Control.Color( ColorIndex.THIN_BORDER );
       uint    bgColor = ( MouseOver ? ColorControlBackgroundMouseOver: ColorControlActiveBackground );
       DrawRectangle( CheckRect.Left, CheckRect.Top, CheckRect.Width, CheckRect.Height, color );
       FillRectangle( CheckRect.Left + 1, CheckRect.Top + 1, CheckRect.Width - 2, CheckRect.Height - 2, bgColor );
@@ -623,57 +1592,17 @@ namespace DecentForms
 
 
 
-    public abstract IImage? GetSystemImage( SystemImage image );
     public abstract IImage? GetStateBitmap( IImage? Bitmap, bool Enabled );
-
-
-
-    public void DrawArrowUp( int X, int Y, int Width, int Height, bool Enabled )
-    {
-      var imageToDraw = GetStateBitmap( GetSystemImage( SystemImage.ARROW_UP ), Enabled );
-      if ( imageToDraw != null )
-      {
-        DrawImageCentered( imageToDraw, new GR.Math.Rectangle( X, Y, Width, Height ) );
-      }
-    }
-
-
-
-    public void DrawArrowDown( int X, int Y, int Width, int Height, bool Enabled )
-    {
-      var imageToDraw = GetStateBitmap( GetSystemImage( SystemImage.ARROW_DOWN ), Enabled );
-      if ( imageToDraw != null )
-      {
-        DrawImageCentered( imageToDraw, new GR.Math.Rectangle( X, Y, Width, Height ) );
-      }
-    }
-
-
-
-    public void DrawArrowLeft( int X, int Y, int Width, int Height, bool Enabled )
-    {
-      var imageToDraw = GetStateBitmap( GetSystemImage( SystemImage.ARROW_LEFT ), Enabled );
-      if ( imageToDraw != null )
-      {
-        DrawImageCentered( imageToDraw, new GR.Math.Rectangle( X, Y, Width, Height ) );
-      }
-    }
-
-
-
-    public void DrawArrowRight( int X, int Y, int Width, int Height, bool Enabled )
-    {
-      var imageToDraw = GetStateBitmap( GetSystemImage( SystemImage.ARROW_RIGHT ), Enabled );
-      if ( imageToDraw != null )
-      {
-        DrawImageCentered( imageToDraw, new GR.Math.Rectangle( X, Y, Width, Height ) );
-      }
-    }
 
 
 
     public void DrawTreeViewNodeImage( TreeView.TreeNode Node )
     {
+      if ( _Control == null )
+      {
+        return;
+      }
+
       var treeView = (TreeView)_Control;
       if ( ( treeView.ImageList == null )
       ||   ( treeView.ImageList.Images.Count == 0 ) )
@@ -696,6 +1625,11 @@ namespace DecentForms
 
     public void DrawTreeViewNode( TreeView.TreeNode Node )
     {
+      if ( _Control == null )
+      {
+        return;
+      }
+
       var treeView = (TreeView)_Control;
 
       var rect = Node.Bounds;
@@ -720,6 +1654,11 @@ namespace DecentForms
 
     public void RenderTreeView()
     {
+      if ( _Control == null )
+      {
+        return;
+      }
+
       var treeView = (TreeView)_Control;
 
       FillRectangle( 0, 0, _Control.ClientSize.Width, _Control.ClientSize.Height, ColorControlActiveBackground );
@@ -745,6 +1684,10 @@ namespace DecentForms
 
     public void RenderTreeViewNodeText( TreeView.TreeNode Node, GR.Math.Rectangle Rect )
     {
+      if ( _Control == null )
+      {
+        return;
+      }
       var treeView = (TreeView)_Control;
 
       var fontToUse = treeView.Font;
@@ -767,7 +1710,7 @@ namespace DecentForms
       }
       else
       {
-        DrawText( fontToUse, Node.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.LEFT | TextAlignment.CENTERED_V );
+        DrawText( fontToUse, Node.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.LEFT | TextAlignment.CENTERED_V, ColorControlText );
       }
 
       /*
@@ -789,6 +1732,11 @@ namespace DecentForms
 
     public void RenderListBox()
     {
+      if ( _Control == null )
+      {
+        return;
+      }
+
       var listBox = (ListBox)_Control;
 
       FillRectangle( 0, 0, _Control.ClientSize.Width, _Control.ClientSize.Height, ColorControlActiveBackground );
@@ -856,15 +1804,19 @@ namespace DecentForms
       {
         return;
       }
-      SetClip( control.Bounds );
-      _DisplayOffsetX = control.X;
-      _DisplayOffsetY = control.Y;
+      _Control = control;
+
+      _DisplayOffsetX = control.Location.X;
+      _DisplayOffsetY = control.Location.Y;
+      _internalClipRect.Set( _DisplayOffsetX, _DisplayOffsetY, control.Width, control.Height );
+      SetClip( 0, 0, control.Width, control.Height );
       control.PaintNonClient( this );
 
       var client = control.ClientRectangle;
-      _DisplayOffsetX = client.X + control.X;
-      _DisplayOffsetY = client.Y + control.Y;
-      SetClip( new Rectangle( _DisplayOffsetX, _DisplayOffsetY, client.Width, client.Height ) );
+      _DisplayOffsetX = client.X + control.Location.X;
+      _DisplayOffsetY = client.Y + control.Location.Y;
+      _internalClipRect.Set( _DisplayOffsetX, _DisplayOffsetY, client.Width, client.Height );
+      SetClip( new Rectangle( 0, 0, client.Width, client.Height ) );
       control.Paint( this );
       foreach ( var child in control.Controls )
       {
@@ -872,9 +1824,12 @@ namespace DecentForms
         {
           continue;
         }
+        _Control = child;
         RenderFullControl( child );
       }
+      _Control = control;
     }
+
 
 
   }

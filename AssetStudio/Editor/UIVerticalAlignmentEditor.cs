@@ -7,7 +7,7 @@ namespace AssetStudio.Editor
 {
   public class UIVerticalAlignmentEditor : Editor.UIBrowseGenericListEditor
   {
-    protected override void AddItemsToList( AssetProject project, AssetStudio.Assets.Item currentItem, ref ListBox list )
+    protected override void AddItemsToList( AssetProject project, AssetStudio.Assets.Item currentItem, ListBox list )
     {
       list.Items.Add( "Top" );
       list.Items.Add( "Center" );

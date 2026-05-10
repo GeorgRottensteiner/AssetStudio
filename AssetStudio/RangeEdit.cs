@@ -61,10 +61,23 @@ namespace AssetStudio
 
 
 
+#if NET10_0_OR_GREATER
+    [DesignerSerializationVisibility( DesignerSerializationVisibility.Content )]
+#endif
     public int RangeMinimum { get; set; }
 
+
+
+#if NET10_0_OR_GREATER
+    [DesignerSerializationVisibility( DesignerSerializationVisibility.Content )]
+#endif
     public int RangeMaximum { get; set; }
 
+
+
+#if NET10_0_OR_GREATER
+    [DesignerSerializationVisibility( DesignerSerializationVisibility.Content )]
+#endif
     public Color SliderColor { get; set; }
 
     private bool              _ButtonPushed = false;
@@ -73,6 +86,10 @@ namespace AssetStudio
     private int               _Value = 0;
 
 
+
+#if NET10_0_OR_GREATER
+    [DesignerSerializationVisibility( DesignerSerializationVisibility.Hidden )]
+#endif
     public int Value
     {
       get

@@ -4,7 +4,8 @@
 
 namespace DecentForms
 {
-  public class CheckBox : Control
+  [ControlClass( "Checkbox" )]
+  public class Checkbox : Control
   {
     private bool              _Pushed       = false;
     private bool              _WasPushed    = false;
@@ -21,9 +22,10 @@ namespace DecentForms
 
 
 
-    public CheckBox()
+    public Checkbox( GUIManager manager ) : base( manager )
     {
       BorderStyle = BorderStyle.NONE;
+      Flags = ComponentFlagType.TAB_STOP;
     }
 
 
@@ -64,7 +66,7 @@ namespace DecentForms
         }
         else
         {
-          if ( GUIManager.Renderer != null )
+          if ( GUIManager?.Renderer != null )
           {
             _Image = GUIManager.Renderer.GetImageStretchedDPI( value );
           }

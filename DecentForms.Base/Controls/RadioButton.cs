@@ -1,5 +1,6 @@
 ﻿namespace DecentForms
 {
+  [ControlClass( "RadioButton" )]
   public class RadioButton : Control
   {
     private bool              _Pushed       = false;
@@ -15,9 +16,10 @@
 
 
 
-    public RadioButton()
+    public RadioButton( GUIManager manager ) : base( manager )
     {
       BorderStyle = BorderStyle.NONE;
+      Flags = ComponentFlagType.TAB_STOP;
     }
 
 
@@ -68,7 +70,7 @@
         }
         else
         {
-          if ( GUIManager.Renderer != null )
+          if ( GUIManager?.Renderer != null )
           {
             _Image = GUIManager.Renderer.GetImageStretchedDPI( value );
           }

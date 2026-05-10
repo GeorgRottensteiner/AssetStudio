@@ -24,10 +24,10 @@ namespace AssetStudio.Editor
     public MipMapListEditor( AssetProject project, object value, object tag )
     {
       Project = project;
-      fileList = ( (GR.Generic.Tupel < string, List < string >> )value ).second;
+      fileList = ( (GR.Generic.Tupel<string, List<string>> )value ).second;
       InitializeComponent();
 
-      Assets.Textbase textAsset = (Assets.Textbase)project.FindAsset( AssetType.TEXT_BASE, project.GUIManager.DatabaseAsset );
+      Assets.AssetTextbase textAsset = (Assets.AssetTextbase)project.FindAsset( AssetType.TEXT_BASE, project.GUIManager.DatabaseAsset );
       GR.Text.Textbase.Table table = null;
       if ( textAsset != null )
       {

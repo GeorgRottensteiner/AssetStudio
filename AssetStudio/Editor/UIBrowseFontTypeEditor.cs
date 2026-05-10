@@ -7,7 +7,7 @@ namespace AssetStudio.Editor
 {
   public class UIBrowseFontTypeEditor : Editor.UIBrowseGenericListEditor
   {
-    protected override void AddItemsToList( AssetProject project, AssetStudio.Assets.Item currentItem, ref ListBox list )
+    protected override void AddItemsToList( AssetProject project, AssetStudio.Assets.Item currentItem, ListBox list )
     {
       list.Items.Add( "General Font Format" );
       list.Items.Add( "Squared Font (1 Font)" );

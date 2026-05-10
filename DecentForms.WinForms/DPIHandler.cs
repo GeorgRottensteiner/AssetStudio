@@ -64,7 +64,7 @@ namespace DecentForms.WinForms
 
 
 
-    public static IEnumerable<IDisposable> AdjustControlsThroughDPI( this List<Control> controls )
+    public static IEnumerable<IDisposable> AdjustControlsThroughDPI( this ControlCollection controls )
     {
       if ( DPIRatioIsOne )
       {

@@ -6,7 +6,7 @@ namespace DecentForms.WinForms
 {
   public class ControlX : Control
   {
-    public ControlX() : base()
+    public ControlX( GUIManager manager ) : base( manager)
     {
     }
 

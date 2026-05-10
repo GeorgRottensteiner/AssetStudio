@@ -94,7 +94,7 @@ namespace AssetStudio.GUI
 
         Component   newComponent = (Component)ObjUnwrapped;
 
-        AssignDefaultValues( newComponent );
+        //AssignDefaultValues( newComponent );
         newComponent.Manager = this;
 
         return newComponent;
@@ -110,11 +110,10 @@ namespace AssetStudio.GUI
 
     protected void AssignDefaultValues( Component component )
     {
-      /*
-      for ( int i = 0; i < (int)GUIConstants.eColorIndex.LAST_ENTRY; ++i )
+      for ( int i = 0; i < (int)DecentForms.ColorIndex.LAST_ENTRY; ++i )
       {
-        component.Color[i] = Color[i];
-      }*/
+        component.SetColor( (GUIConstants.ColorIndex)i, Color[i] );
+      }
     }
 
 

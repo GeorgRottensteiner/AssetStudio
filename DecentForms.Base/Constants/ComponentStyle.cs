@@ -1,0 +1,76 @@
+﻿namespace DecentForms
+{
+  [Flags]
+  public enum ComponentStyle
+  {
+    BUTTON_NO_BORDER          = unchecked( (int)(uint)0x80000000 ),
+    BUTTON_DEFAULT            = 0,
+
+    TREE_SINGLE_SELECT        = 0x00000001,
+    TREE_SHOW_BUTTONS         = 0x00000002,
+    TREE_HAS_ICONS            = 0x00000004,
+    TREE_AUTOHIDE_SCROLLBAR   = 0x00000008,
+    TREE_DEFAULT              = TREE_SINGLE_SELECT | TREE_SHOW_BUTTONS | TREE_AUTOHIDE_SCROLLBAR,
+
+    DIALOG_SHOW_CAPTION       = 0x00000001,
+    DIALOG_CLIP_DRAG          = 0x00000002, // caption cannot be dragged out of screen
+    DIALOG_CLIP_DRAG_FULL     = 0x00000004, // dialog cannot be dragged out of screen
+    DIALOG_DEFAULT            = DIALOG_SHOW_CAPTION | DIALOG_CLIP_DRAG_FULL,
+
+    CHECKBOX_PUSHED           = 0x00000001,
+    CHECKBOX_RIGHT            = 0x00000002,
+    CHECKBOX_CHECKED          = unchecked( (int)(uint)0x80000000 ),
+    CHECKBOX_DEFAULT          = 0,
+
+    LISTCONTROL_SINGLE_SELECT = 0x00000001,
+    LISTCONTROL_SHOW_HEADER   = 0x00000002,
+    LISTCONTROL_AUTOHIDE_SCROLLBAR = 0x00000004,
+    LISTCONTROL_HEADER_SORT   = 0x00000008,
+    LISTCONTROL_SORT          = 0x00000010,
+    LISTCONTROL_DEFAULT       = LISTCONTROL_SINGLE_SELECT | LISTCONTROL_SHOW_HEADER | LISTCONTROL_AUTOHIDE_SCROLLBAR,
+
+    LISTBOX_SINGLE_SELECT     = 0x00000001,
+    LISTBOX_MULTI_COLUMN      = 0x00000002,
+    LISTBOX_AUTOHIDE_SCROLLBAR = 0x00000004,
+    LISTBOX_DEFAULT           = LISTBOX_SINGLE_SELECT | LISTBOX_AUTOHIDE_SCROLLBAR,
+
+    RADIOBUTTON_PUSHED        = 0x00000001,
+    RADIOBUTTON_GROUPED       = 0x40000000,
+    RADIOBUTTON_CHECKED       = unchecked( (int)(uint)0x80000000 ),
+    RADIOBUTTON_DEFAULT       = RADIOBUTTON_PUSHED,
+
+    SCROLLBAR_VERTICAL        = 0x00000000,
+    SCROLLBAR_HORIZONTAL      = unchecked( (int)(uint)0x80000000 ),
+    SCROLLBAR_DEFAULT         = SCROLLBAR_VERTICAL,
+
+    SLIDER_VERTICAL           = 0x00000000,
+    SLIDER_HORIZONTAL         = unchecked( (int)(uint)0x80000000 ),
+    SLIDER_DEFAULT            = SLIDER_VERTICAL,
+
+    EDIT_REAL_NUMBERS = 0x00000001,
+    EDIT_INT_NUMBERS          = 0x00000002,
+    EDIT_UPPERCASE            = 0x00000004,     // wandelt alles in Uppercase
+    EDIT_LOWERCASE            = 0x00000008,     // wandelt alles in Lowercase
+    EDIT_ONLY_POSITIVE        = 0x00000010,     // Zahlen nur positiv
+    EDIT_WANT_RETURN          = 0x00000100,     // gibt Return/Enter als speziellen Code weiter
+    EDIT_MULTILINE            = 0x00000200,     // mehrzeilige Eingabe
+    EDIT_READ_ONLY            = 0x00000400,
+    EDIT_WORDBREAK            = 0x00000800,     // Auto-Wordbreak
+    EDIT_AUTO_H_SCROLL        = 0x00001000,
+
+    PULLIN_BOTTOM             = 0x00000000,
+    PULLIN_TOP                = 0x00000001,
+    PULLIN_LEFT               = 0x00000002,
+    PULLIN_RIGHT              = 0x00000003,
+    PULLIN_SIDE_MASK          = 0x00000003,
+    PULLIN_ALWAYS_OUT         = 0x00000004,
+    PULLIN_DEFAULT            = PULLIN_BOTTOM,
+
+    SCROLL_CONTAINER_SHOW_H_SCROLLBAR     = 0x00000001,
+    SCROLL_CONTAINER_SHOW_V_SCROLLBAR     = 0x00000002,
+    SCROLL_CONTAINER_AUTO_HIDE_SCROLLBAR  = 0x00000004,
+
+    SCROLL_CONTAINER_DEFAULT              = SCROLL_CONTAINER_SHOW_V_SCROLLBAR | SCROLL_CONTAINER_AUTO_HIDE_SCROLLBAR
+  }
+
+}

@@ -73,6 +73,7 @@ namespace AssetStudio
       toolStripBtnCreateSlider = new System.Windows.Forms.ToolStripButton();
       toolStripBtnCreateScrollbar = new System.Windows.Forms.ToolStripButton();
       toolStripBtnCreateImage = new System.Windows.Forms.ToolStripButton();
+      toolStripBtnSplitterPanel = new System.Windows.Forms.ToolStripButton();
       toolStripSeparator4 = new System.Windows.Forms.ToolStripSeparator();
       toolStripBtnLayoutCenterHorz = new System.Windows.Forms.ToolStripButton();
       toolStripBtnLayoutCenterVert = new System.Windows.Forms.ToolStripButton();
@@ -175,10 +176,11 @@ namespace AssetStudio
       // 
       // toolStripLayeredMap
       // 
+      toolStripLayeredMap.AllowClickThrough = true;
       toolStripLayeredMap.Dock = System.Windows.Forms.DockStyle.None;
       toolStripLayeredMap.Items.AddRange( new System.Windows.Forms.ToolStripItem[] { toolStripBtnTileMode, toolStripBtnBrushMode, toolStripBtnObjectMode, toolStripSeparator2, toolStripBtnObjectSnap, toolStripSeparator3, toolStripBtnObjectProperties, toolStripBtnLayerObjects, toolStripBtnMapScripts, toolStripBtnMapRegions, toolStripBtnMapTrigger, toolStripBtnPathEditor, toolStripBtnToggleCollisionLayer } );
       toolStripLayeredMap.LayoutStyle = System.Windows.Forms.ToolStripLayoutStyle.Flow;
-      toolStripLayeredMap.Location = new System.Drawing.Point( 766, 30 );
+      toolStripLayeredMap.Location = new System.Drawing.Point( 770, 28 );
       toolStripLayeredMap.Name = "toolStripLayeredMap";
       toolStripLayeredMap.Size = new System.Drawing.Size( 266, 23 );
       toolStripLayeredMap.TabIndex = 3;
@@ -312,11 +314,12 @@ namespace AssetStudio
       // 
       // toolStripAsset
       // 
+      toolStripAsset.AllowClickThrough = true;
       toolStripAsset.Dock = System.Windows.Forms.DockStyle.None;
-      toolStripAsset.Items.AddRange( new System.Windows.Forms.ToolStripItem[] { toolStripBtnCreateScreen, toolStripBtnCreateLabel, toolStripBtnCreateEdit, toolStripBtnCreateCombo, toolStripBtnCreateButton, toolStripBtnCreateCheckbox, toolStripBtnCreateRadioButton, toolStripBtnCreateTree, toolStripBtnCreateListBox, toolStripBtnCreateImageListBox, toolStripBtnCreateListView, toolStripBtnCreateDialog, toolStripBtnCreateTabControl, toolStripBtnCreateSlider, toolStripBtnCreateScrollbar, toolStripBtnCreateImage, toolStripSeparator4, toolStripBtnLayoutCenterHorz, toolStripBtnLayoutCenterVert, toolStripBtnLayoutCenterBoth } );
+      toolStripAsset.Items.AddRange( new System.Windows.Forms.ToolStripItem[] { toolStripBtnCreateScreen, toolStripBtnCreateLabel, toolStripBtnCreateEdit, toolStripBtnCreateCombo, toolStripBtnCreateButton, toolStripBtnCreateCheckbox, toolStripBtnCreateRadioButton, toolStripBtnCreateTree, toolStripBtnCreateListBox, toolStripBtnCreateImageListBox, toolStripBtnCreateListView, toolStripBtnCreateDialog, toolStripBtnCreateTabControl, toolStripBtnCreateSlider, toolStripBtnCreateScrollbar, toolStripBtnCreateImage, toolStripBtnSplitterPanel, toolStripSeparator4, toolStripBtnLayoutCenterHorz, toolStripBtnLayoutCenterVert, toolStripBtnLayoutCenterBoth } );
       toolStripAsset.Location = new System.Drawing.Point( 262, 28 );
       toolStripAsset.Name = "toolStripAsset";
-      toolStripAsset.Size = new System.Drawing.Size( 486, 25 );
+      toolStripAsset.Size = new System.Drawing.Size( 478, 25 );
       toolStripAsset.TabIndex = 1;
       toolStripAsset.Text = "ToolBar GUI";
       // 
@@ -480,6 +483,16 @@ namespace AssetStudio
       toolStripBtnCreateImage.Text = "Image";
       toolStripBtnCreateImage.Click +=  toolStripBtnCreateImage_Click ;
       // 
+      // toolStripBtnSplitterPanel
+      // 
+      toolStripBtnSplitterPanel.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
+      toolStripBtnSplitterPanel.Image = (System.Drawing.Image)resources.GetObject( "toolStripBtnSplitterPanel.Image" );
+      toolStripBtnSplitterPanel.ImageTransparentColor = System.Drawing.Color.Magenta;
+      toolStripBtnSplitterPanel.Name = "toolStripBtnSplitterPanel";
+      toolStripBtnSplitterPanel.Size = new System.Drawing.Size( 23, 22 );
+      toolStripBtnSplitterPanel.Text = "SplitterPanel";
+      toolStripBtnSplitterPanel.Click +=  toolStripBtnSplitterPanel_Click ;
+      // 
       // toolStripSeparator4
       // 
       toolStripSeparator4.Name = "toolStripSeparator4";
@@ -521,7 +534,7 @@ namespace AssetStudio
       toolStripTextbase.Items.AddRange( new System.Windows.Forms.ToolStripItem[] { tsbtnAddEntry, tsbtnRemoveEntry, tsbtnAddTable, tsbtnRemoveTable, tsbtnAddLanguage, tsbtnChangeLanguage, tsbtnRemoveLanguage, toolStripLabel1, toolStripComboTables, toolStripLabel2, toolStripComboLanguage, tsBtnExport } );
       toolStripTextbase.Location = new System.Drawing.Point( 266, 28 );
       toolStripTextbase.Name = "toolStripTextbase";
-      toolStripTextbase.Size = new System.Drawing.Size( 553, 25 );
+      toolStripTextbase.Size = new System.Drawing.Size( 554, 25 );
       toolStripTextbase.TabIndex = 2;
       toolStripTextbase.Visible = false;
       // 
@@ -591,7 +604,7 @@ namespace AssetStudio
       // toolStripLabel1
       // 
       toolStripLabel1.Name = "toolStripLabel1";
-      toolStripLabel1.Size = new System.Drawing.Size( 37, 22 );
+      toolStripLabel1.Size = new System.Drawing.Size( 38, 22 );
       toolStripLabel1.Text = "Table:";
       // 
       // toolStripComboTables
@@ -623,6 +636,7 @@ namespace AssetStudio
       // 
       // toolBar
       // 
+      toolBar.AllowClickThrough = true;
       toolBar.Dock = System.Windows.Forms.DockStyle.None;
       toolBar.Items.AddRange( new System.Windows.Forms.ToolStripItem[] { toolStripBtnNewAsset, toolStripBtnOpenProject, toolStripBtnSave, toolStripBtnRefresh, toolStripBtnCopy, toolStripBtnZoomOut, toolStripBtnZoomIn, toolStripSeparator5, toolStripBtnZoomOutGlobal, toolStripBtnZoomInGlobal } );
       toolBar.Location = new System.Drawing.Point( 0, 28 );
@@ -809,7 +823,7 @@ namespace AssetStudio
       // 
       toolsToolStripMenuItem.DropDownItems.AddRange( new System.Windows.Forms.ToolStripItem[] { autoSectionsFromImageToolStripMenuItem, trstColorPickerToolStripMenuItem, importXMLTiledMapToolStripMenuItem } );
       toolsToolStripMenuItem.Name = "toolsToolStripMenuItem";
-      toolsToolStripMenuItem.Size = new System.Drawing.Size( 46, 20 );
+      toolsToolStripMenuItem.Size = new System.Drawing.Size( 47, 20 );
       toolsToolStripMenuItem.Text = "&Tools";
       // 
       // autoSectionsFromImageToolStripMenuItem
@@ -876,6 +890,7 @@ namespace AssetStudio
       Controls.Add( statusBar );
       Icon = (System.Drawing.Icon)resources.GetObject( "$this.Icon" );
       IsMdiContainer = true;
+      KeyPreview = true;
       Margin = new System.Windows.Forms.Padding( 4, 3, 4, 3 );
       Name = "FormAssetStudio";
       Text = "Asset Studio";
@@ -983,6 +998,7 @@ namespace AssetStudio
     private System.Windows.Forms.Timer timerDisplay;
     public DockPanel panelMain;
     private System.Windows.Forms.ToolStripButton toolStripBtnCreateTabControl;
+    private System.Windows.Forms.ToolStripButton toolStripBtnSplitterPanel;
   }
 }
 

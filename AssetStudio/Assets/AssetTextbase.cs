@@ -4,7 +4,7 @@ using System.Text;
 
 namespace AssetStudio.Assets
 {
-  public class Textbase : Item
+  public class AssetTextbase : Item
   {
     public GR.Text.Textbase                   m_Textbase = new GR.Text.Textbase();
     private GR.Text.Textbase.Table    m_CurrentTable = null;
@@ -16,7 +16,7 @@ namespace AssetStudio.Assets
     private bool                              editKey = false;
 
 
-    public Textbase()
+    public AssetTextbase()
     {
       m_Type = AssetType.TEXT_BASE;
       m_DisplayType = AssetDisplayType.CONTROL;
@@ -439,10 +439,7 @@ namespace AssetStudio.Assets
           Project.MainForm.toolStripComboLanguage.Items.Clear();
           for ( int langIndex = 0; langIndex < m_CurrentTable.LangCount; ++langIndex )
           {
-            GR.Generic.Tupel<uint,string> tupel = new GR.Generic.Tupel<uint, string>();
-
-            tupel.first = m_CurrentTable.Language( langIndex );
-            tupel.second = LanguageNameFromID( tupel.first );
+            var tupel = new GR.Generic.Tupel<uint, string>( m_CurrentTable.Language( langIndex ), LanguageNameFromID( m_CurrentTable.Language( langIndex ) ) );
             Project.MainForm.toolStripComboLanguage.Items.Add( tupel );
 
             if ( tupel.first == frmNewLang.TableLanguage )
@@ -559,10 +556,9 @@ namespace AssetStudio.Assets
       }
       for ( int langIndex = 0; langIndex < table.LangCount; ++langIndex )
       {
-        GR.Generic.Tupel<uint,string> tupel = new GR.Generic.Tupel<uint, string>();
-
-        tupel.first = table.Language( langIndex );
-        tupel.second = LanguageNameFromID( tupel.first );
+        var tupel = new GR.Generic.Tupel<uint, string>(
+          table.Language( langIndex ),
+          LanguageNameFromID( table.Language( langIndex ) ) );
         
         Project.MainForm.toolStripComboLanguage.Items.Add( tupel );
       }

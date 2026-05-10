@@ -28,36 +28,34 @@
     /// </summary>
     protected void InitializeComponent()
     {
-      this.propertyGrid = new System.Windows.Forms.PropertyGrid();
-      this.SuspendLayout();
+      customPropertyGrid = new AssetStudio.PropertyGrid.CustomPropertyGrid();
+      SuspendLayout();
       // 
-      // propertyGrid
+      // customPropertyGrid
       // 
-      this.propertyGrid.Dock = System.Windows.Forms.DockStyle.Fill;
-      this.propertyGrid.Location = new System.Drawing.Point(0, 0);
-      this.propertyGrid.Name = "propertyGrid";
-      this.propertyGrid.PropertySort = System.Windows.Forms.PropertySort.Categorized;
-      this.propertyGrid.Size = new System.Drawing.Size(265, 422);
-      this.propertyGrid.TabIndex = 0;
+      customPropertyGrid.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+      customPropertyGrid.Dock = System.Windows.Forms.DockStyle.Fill;
+      customPropertyGrid.Location = new System.Drawing.Point( 0, 0 );
+      customPropertyGrid.Name = "customPropertyGrid";
+      customPropertyGrid.SelectedObject = null;
+      customPropertyGrid.Size = new System.Drawing.Size( 309, 487 );
+      customPropertyGrid.TabIndex = 1;
+      customPropertyGrid.EditItem +=  customPropertyGrid_EditItem ;
+      customPropertyGrid.PropertyValueChanged +=  customPropertyGrid_PropertyValueChanged ;
       // 
       // AssetPropsGrid
       // 
-      this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
-      this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-      this.ClientSize = new System.Drawing.Size(265, 422);
-      this.ControlBox = false;
-      this.Controls.Add(this.propertyGrid);
-      this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.None;
-      this.Name = "AssetPropsGrid";
-      this.ShowIcon = false;
-      this.ShowInTaskbar = false;
-      this.ResumeLayout(false);
+      AutoScaleDimensions = new System.Drawing.SizeF( 7F, 15F );
+      AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+      ClientSize = new System.Drawing.Size( 309, 487 );
+      Controls.Add( customPropertyGrid );
+      Margin = new System.Windows.Forms.Padding( 4, 3, 4, 3 );
+      Name = "AssetPropsGrid";
+      ResumeLayout( false );
 
     }
 
     #endregion
-
-    public System.Windows.Forms.PropertyGrid propertyGrid;
-
+    protected PropertyGrid.CustomPropertyGrid customPropertyGrid;
   }
 }

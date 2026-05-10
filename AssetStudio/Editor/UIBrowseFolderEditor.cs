@@ -1,4 +1,6 @@
-﻿using System;
+﻿using AssetStudio.AssetProps;
+using AssetStudio.PropertyGrid;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Text;
@@ -6,26 +8,17 @@ using System.Windows.Forms;
 
 namespace AssetStudio.Editor
 {
-  public class UIBrowseFolderEditor : System.Drawing.Design.UITypeEditor
+  public class UIBrowseFolderEditor : PropertyEditorBase
   {
-    public override System.Drawing.Design.UITypeEditorEditStyle GetEditStyle( ITypeDescriptorContext context )
-    {
-      if ( context != null )
-      {
-        return System.Drawing.Design.UITypeEditorEditStyle.Modal;
-      }
-      return System.Drawing.Design.UITypeEditorEditStyle.None;
-    }
+    protected AssetPropsContext           _context = null;
 
-    [RefreshProperties( RefreshProperties.All )]
-    public override object EditValue( ITypeDescriptorContext context, IServiceProvider provider, object value )
-    {
-      if ( context == null || provider == null || context.Instance == null )
-      {
-        return base.EditValue( provider, value );
-      }
 
-      AssetProject  project = (AssetProject)( ( (Flobbster.Windows.Forms.PropertyTable)context.Instance ).UserData );
+
+    public override object EditValue( CustomPropertyGrid.CustomPropertyGridStartEditorEventArgs args )
+    {
+      _context = (AssetPropsContext)args.Tag;
+
+      AssetProject  project = _context.Project;
 
       System.Windows.Forms.FolderBrowserDialog browse = new System.Windows.Forms.FolderBrowserDialog();
 
@@ -37,7 +30,7 @@ namespace AssetStudio.Editor
       {
         return browse.SelectedPath;
       }
-      return value;
+      return args.Property.Value;
     }
   }
 

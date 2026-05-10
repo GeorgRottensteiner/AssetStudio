@@ -7,6 +7,8 @@
 
     void FillCircle( int X, int Y, int Width, int Height, uint BaseColor );
 
+    // the actual text drawing implementation
+    void InternalDrawText( IFont font, int x, int y, string text, uint color );
     void DrawDisabledText( string Text, int BoundsX, int BoundsY, int Width, int Height, TextAlignment Alignment, int DX = 0, int DY = 0 );
 
     void DrawFocusRect( int X, int Y, int Width, int Height, uint Color );
@@ -34,7 +36,9 @@
 
     IImage? GetStateBitmap( IImage? Bitmap, bool Enabled );
     IImage? GetGrayScaleBitmap( IImage Image );
-    IImage? GetSystemImage( SystemImage image );
     IImage? GetImageStretchedDPI( IImage? image );
+    IImage? CreateImage( string imageDataHex, int width, int height, GR.Image.ImageFormat format );
+
+
   }
 }

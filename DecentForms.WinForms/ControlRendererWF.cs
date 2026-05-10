@@ -100,7 +100,7 @@ namespace DecentForms.WinForms
 
 
 
-    public ControlRendererWF( Graphics G, Control control ) : base( control )
+    public ControlRendererWF( Graphics G )
     {
       _G = G;
     }
@@ -199,24 +199,6 @@ namespace DecentForms.WinForms
 
 
 
-    public override void DrawDisabledText( string Text, int BoundsX, int BoundsY, int Width, int Height, TextAlignment Alignment, int DX = 0, int DY = 0 )
-    {
-      if ( ( _Control == null )
-      ||   ( _Control.Font == null ) )
-      {
-        return;
-      }
-
-      BoundsX -= _DisplayOffsetX;
-      BoundsY -= _DisplayOffsetY;
-
-      //TextRenderer.DrawText( _G, Text, _Control.Font, new Rectangle( BoundsX + DX, BoundsY + DY, Width, Height ), ToColor( ColorControlText ) );
-      //TextRenderer.DrawText( _G, Text, _Control.Font, new Rectangle( BoundsX + DX + 1, BoundsY + DY, Width, Height ), ToColor( LightenColor( ColorControlBackground ) ) );
-      TextRenderer.DrawText( _G, Text, ( (FontWF)_Control.Font ).NativeHandle, new Rectangle( BoundsX + DX, BoundsY + DY, Width, Height ), ToColor( DarkenColor( DarkenColor( ColorControlBackground ) ) ) );
-    }
-
-
-
     public override void DrawFocusRect( int X, int Y, int Width, int Height, uint Color )
     {
       var   focusRectPen = ColoredPen( Color );
@@ -232,21 +214,14 @@ namespace DecentForms.WinForms
 
     internal void RenderButton( bool MouseOver, bool Pushed, bool IsDefault, Button.ButtonStyle Style, GR.Math.Rectangle Rect )
     {
+      if ( _Control == null )
+      {
+        return;
+      }
+
       Rect.Offset( -_DisplayOffsetX, -_DisplayOffsetY );
 
-      IImage?   imageToDraw = null;
-      if ( _Control is Button )
-      {
-        imageToDraw = ( (Button)_Control ).Image;
-      }
-      else if ( _Control is RadioButton )
-      {
-        imageToDraw = ( (RadioButton)_Control ).Image;
-      }
-      else if ( _Control is CheckBox )
-      {
-        imageToDraw = ( (CheckBox)_Control ).Image;
-      }
+      IImage?   imageToDraw = _Control.CustomSection( CustomTextureSections.BUTTON );
       if ( ( imageToDraw != null ) 
       &&   ( !_Control.Enabled ) )
       {
@@ -270,7 +245,7 @@ namespace DecentForms.WinForms
             {
               DrawImageCentered( imageToDraw, Rect );
             }
-            DrawDisabledText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED );
+            DrawDisabledText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED_H );
           }
           else if ( Pushed )
           {
@@ -279,7 +254,7 @@ namespace DecentForms.WinForms
             {
               DrawImageCentered( imageToDraw, Rect, 0, 1 );
             }
-            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED, 0, 1 );
+            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED_H, 0, 1 );
           }
           else if ( MouseOver )
           {
@@ -289,7 +264,7 @@ namespace DecentForms.WinForms
             {
               DrawImageCentered( imageToDraw, Rect );
             }
-            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED );
+            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED_H );
           }
           else
           {
@@ -298,7 +273,7 @@ namespace DecentForms.WinForms
             {
               DrawImageCentered( imageToDraw, Rect );
             }
-            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED );
+            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED_H );
           }
           if ( IsDefault )
           {
@@ -314,7 +289,7 @@ namespace DecentForms.WinForms
             {
               DrawImageCentered( imageToDraw, Rect );
             }
-            DrawDisabledText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED );
+            DrawDisabledText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED_H );
           }
           else if ( Pushed )
           {
@@ -324,7 +299,7 @@ namespace DecentForms.WinForms
             {
               DrawImageCentered( imageToDraw, Rect, 0, 1 );
             }
-            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED, 0, 1 );
+            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED_H, 0, 1 );
           }
           else if ( MouseOver )
           {
@@ -334,7 +309,7 @@ namespace DecentForms.WinForms
             {
               DrawImageCentered( imageToDraw, Rect );
             }
-            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED );
+            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED_H );
           }
           else
           {
@@ -344,7 +319,7 @@ namespace DecentForms.WinForms
             {
               DrawImageCentered( imageToDraw, Rect );
             }
-            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED );
+            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED_H );
           }
           if ( IsDefault )
           {
@@ -458,21 +433,21 @@ namespace DecentForms.WinForms
 
 
 
-    public override void DrawImage( IImage Image, int X, int Y )
+    public override void DrawImage( IImage Image, int X, int Y, uint color = 0xffffffff )
     {
       _G.DrawImage( ToBitmap( Image ), X - _DisplayOffsetX, Y - _DisplayOffsetY, Image.Width, Image.Height );
     }
 
 
 
-    public override void DrawImage( IImage Image, int X, int Y, int Width, int Height )
+    public override void DrawImage( IImage Image, int X, int Y, int Width, int Height, uint color = 0xffffffff )
     {
       _G.DrawImage( ToBitmap( Image ), X - _DisplayOffsetX, Y - _DisplayOffsetY, Width, Height );
     }
 
 
 
-    public override void DrawImage( IImage Image, GR.Math.Rectangle ImageRect )
+    public override void DrawImage( IImage Image, GR.Math.Rectangle ImageRect, uint color = 0xffffffff )
     {
       _G.DrawImage( ToBitmap( Image ), ImageRect.X - _DisplayOffsetX, ImageRect.Y - _DisplayOffsetY, Image.Width, Image.Height );
     }
@@ -491,14 +466,19 @@ namespace DecentForms.WinForms
 
     public void RenderTreeViewExpansionToggle( bool IsExpanded, Rectangle Rect )
     {
+      if ( _Control == null )
+      {
+        return;
+      }
+
       int     rectSize = Rect.Height;
 
-      DrawRectangle( Rect.Left, Rect.Top, Rect.Width, Rect.Height, ColorControlBorderFlat );
-      DrawLine( Rect.Left + 2, Rect.Top + rectSize / 2, Rect.Right - 3, Rect.Top + rectSize / 2, ColorControlBorderFlat );
+      DrawRectangle( Rect.Left, Rect.Top, Rect.Width, Rect.Height, _Control.Color( ColorIndex.THIN_BORDER ) );
+      DrawLine( Rect.Left + 2, Rect.Top + rectSize / 2, Rect.Right - 3, Rect.Top + rectSize / 2, _Control.Color( ColorIndex.THIN_BORDER ) );
 
       if ( !IsExpanded )
       {
-        DrawLine( Rect.Left + Rect.Width / 2, Rect.Top + 2, Rect.Left + Rect.Width / 2, Rect.Bottom - 3, ColorControlBorderFlat );
+        DrawLine( Rect.Left + Rect.Width / 2, Rect.Top + 2, Rect.Left + Rect.Width / 2, Rect.Bottom - 3, _Control.Color( ColorIndex.THIN_BORDER ) );
       }
     }
 
@@ -506,6 +486,10 @@ namespace DecentForms.WinForms
 
     internal void RenderBorder()
     {
+      if ( _Control == null )
+      {
+        return;
+      }
       switch ( _Control.BorderStyle )
       {
         case BorderStyle.RAISED:
@@ -515,7 +499,7 @@ namespace DecentForms.WinForms
           DrawSunkenRectangle( 0, 0, _Control.Width, _Control.Height, ColorControlBackground );
           break;
         case BorderStyle.FLAT:
-          DrawRectangle( 0, 0, _Control.Width, _Control.Height, ColorControlBorderFlat );
+          DrawRectangle( 0, 0, _Control.Width, _Control.Height, _Control.Color( ColorIndex.THIN_BORDER ) );
           break;
       }
     }
@@ -600,7 +584,7 @@ namespace DecentForms.WinForms
         _G.DrawLine( darkPen, X + Width - 2, Y + 2, X + Width - 2, Y + Height - 2 );
         _G.DrawLine( darkShadowPen, X + Width - 1, Y + 1, X + Width - 1, Y + Height - 1 );
 
-        DrawText( Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED );
+        DrawText( Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED_H );
       }
       else
       {
@@ -637,7 +621,7 @@ namespace DecentForms.WinForms
         _G.DrawLine( darkPen, X + Width - 2, Y + 2, X + Width - 2, Y + Height - 2 );
         _G.DrawLine( darkShadowPen, X + Width - 1, Y + 1, X + Width - 1, Y + Height - 1 );
 
-        DrawText( Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED, 0, 2 );
+        DrawText( Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED_H, 0, 2 );
       }
     }
 
@@ -656,21 +640,6 @@ namespace DecentForms.WinForms
       DrawText( Text, textRect.Left, textRect.Top, textRect.Width, textRect.Height, TextAlignment.CENTERED, ColorControlText );
     }
     */
-
-
-
-    private void DrawCheckBox( GR.Math.Rectangle CheckRect, bool MouseOver, bool Checked )
-    {
-      uint    color = ColorControlBorderFlat;
-      uint    bgColor = ( MouseOver ? ColorControlBackgroundMouseOver: ColorControlActiveBackground );
-      DrawRectangle( CheckRect.Left, CheckRect.Top, CheckRect.Width, CheckRect.Height, color );
-      FillRectangle( CheckRect.Left + 1, CheckRect.Top + 1, CheckRect.Width - 2, CheckRect.Height - 2, bgColor );
-      if ( Checked )
-      {
-        DrawLine( CheckRect.Left, CheckRect.Top, CheckRect.Right - 1, CheckRect.Bottom - 1, color );
-        DrawLine( CheckRect.Left, CheckRect.Bottom - 1, CheckRect.Right - 1, CheckRect.Top, color );
-      }
-    }
 
 
 
@@ -710,27 +679,12 @@ namespace DecentForms.WinForms
 
 
 
-    public override void DrawText( IFont? Font, string Text, int BoundsX, int BoundsY, int Width, int Height, TextAlignment Alignment, int DX = 0, int DY = 0 )
+    public override void InternalDrawText( IFont font, int x, int y, string text, uint color )
     {
-      if ( Font == null )
-      {
-        Font = _Control.Font;
-      }
-      if ( Font == null )
-      {
-        return;
-      }
-      BoundsX -= _DisplayOffsetX;
-      BoundsY -= _DisplayOffsetY;
+      x -= _DisplayOffsetX;
+      y -= _DisplayOffsetY;
 
-      TextRenderer.DrawText( _G, Text, ( (FontWF)Font ).NativeHandle, new Rectangle( BoundsX + DX, BoundsY + DY, Width, Height ), ToColor( ColorControlText ), MapAlignmentToFlags( Alignment ) | TextFormatFlags.PreserveGraphicsClipping );
-    }
-
-
-
-    public override void DrawText( IFont? Font, string Text, int BoundsX, int BoundsY, int Width, int Height, TextAlignment Alignment, uint Color )
-    {
-      throw new NotImplementedException();
+      TextRenderer.DrawText( _G, text, ( (FontWF)font ).NativeHandle, new Point( x, y ), ToColor( ColorControlText ), TextFormatFlags.PreserveGraphicsClipping );
     }
 
 
@@ -756,11 +710,20 @@ namespace DecentForms.WinForms
 
 
 
-    protected override void SetClip( GR.Math.Rectangle clipRect )
+    public override void PerformSetClip( int x, int y, int width, int height )
     {
-      //_G.SetClip( new Rectangle( clipRect.X - _DisplayOffsetX, clipRect.Y - _DisplayOffsetY, clipRect.Width, clipRect.Height ) );
-      _G.SetClip( new Rectangle( clipRect.X, clipRect.Y, clipRect.Width, clipRect.Height ) );
+      _G.SetClip( new Rectangle( x - _DisplayOffsetX, y - _DisplayOffsetY, width, height ) );
     }
+
+
+
+    public override GR.Math.Rectangle GetClipRect()
+    {
+      var bounds = _G.ClipBounds;
+      return new GR.Math.Rectangle( (int)_G.ClipBounds.X + _DisplayOffsetX, (int)_G.ClipBounds.Y + _DisplayOffsetY, (int)_G.ClipBounds.Width, (int)_G.ClipBounds.Height );
+    }
+
+
 
     public override IImage? GetImageStretchedDPI( IImage? imageIn )
     {
@@ -769,19 +732,23 @@ namespace DecentForms.WinForms
 
 
 
-    public override IImage? GetSystemImage( SystemImage image )
+    public override void DrawEdge( VisualFlagType EdgeType, GR.Math.Rectangle rect, bool UseSectionsIfAvailable = false )
     {
-      switch ( image )
-      {
-        case SystemImage.ARROW_LEFT:
-          return new ImageWF( _BitmapArrowLeft );
-        case SystemImage.ARROW_DOWN:
-          return new ImageWF( _BitmapArrowDown );
-          case SystemImage.ARROW_UP:
-          return new ImageWF( _BitmapArrowUp );
-        case SystemImage.ARROW_RIGHT:
-          return new ImageWF( _BitmapArrowRight );
-      }
+      throw new NotImplementedException();
+    }
+
+
+
+    public override void DrawImageSection( IImage image, int x, int y, int xOffset, int yOffset, int width, int height, uint color = uint.MaxValue )
+    {
+      throw new NotImplementedException();
+    }
+
+
+
+    public override IImage? CreateImage( string imageDataHex, int width, int height, GR.Image.ImageFormat format )
+    {
+      //return new ImageWF( ( imageDataHex, width, height, format );
       return null;
     }
 

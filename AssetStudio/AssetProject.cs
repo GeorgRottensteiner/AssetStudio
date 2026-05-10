@@ -5,6 +5,8 @@ using GR.Extensions;
 using System.ComponentModel;
 using AssetStudio.Editor;
 using System.Windows.Forms;
+using DecentForms.WinForms;
+using GR;
 
 
 
@@ -113,7 +115,7 @@ namespace AssetStudio
 
 
     public AssetStudio.FormAssetStudio              MainForm = null;
-    public GUI.GUIManager                           GUIManager = new AssetStudio.GUI.GUIManager();
+    public DecentForms.GUIManager                   GUIManager = new DecentForms.GUIManager();
 
     public Dictionary<AssetType,AssetGroup>         Items = new Dictionary<AssetType,AssetGroup>();
     public string                                   Name = "New Project";
@@ -125,7 +127,8 @@ namespace AssetStudio
 
     public AssetProject( FormAssetStudio StudioMainForm )
     {
-      MainForm        = StudioMainForm;
+      MainForm            = StudioMainForm;
+      GUIManager.Renderer = new ControlRendererX( StudioMainForm.Renderer );
     }
 
 
@@ -194,7 +197,7 @@ namespace AssetStudio
           AItem = new AssetStudio.Assets.GUIElement();
           break;
         case AssetType.TEXT_BASE:
-          AItem = new AssetStudio.Assets.Textbase();
+          AItem = new AssetStudio.Assets.AssetTextbase();
           break;
         case AssetType.SOUND:
           AItem = new AssetStudio.Assets.Sound();
@@ -427,7 +430,7 @@ namespace AssetStudio
       if ( AssetType == AssetType.GUI_COMPONENT )
       {
         if ( ( GUIManager.DefaultFontName.Length != 0 )
-        && ( GUIManager.DefaultFontName != Constants.ASSET_DEFAULT ) )
+        &&   ( GUIManager.DefaultFontName != Constants.ASSET_DEFAULT ) )
         {
           GroupElement.AddAttribute( "Font", GUIManager.DefaultFontName );
         }
@@ -439,219 +442,219 @@ namespace AssetStudio
         {
           GroupElement.AddAttribute( "TextTable", GUIManager.DatabaseTable );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_TOP_LEFT] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_TOP_LEFT] ) )
         {
-          GroupElement.AddAttribute( "EdgeTopLeft", GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_TOP_LEFT] );
+          GroupElement.AddAttribute( "EdgeTopLeft", GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_TOP_LEFT] );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_TOP] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_TOP] ) )
         {
-          GroupElement.AddAttribute( "EdgeTop", GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_TOP] );
+          GroupElement.AddAttribute( "EdgeTop", GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_TOP] );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_TOP_RIGHT] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_TOP_RIGHT] ) )
         {
-          GroupElement.AddAttribute( "EdgeTopRight", GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_TOP_RIGHT] );
+          GroupElement.AddAttribute( "EdgeTopRight", GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_TOP_RIGHT] );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_LEFT] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_LEFT] ) )
         {
-          GroupElement.AddAttribute( "EdgeLeft", GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_LEFT] );
+          GroupElement.AddAttribute( "EdgeLeft", GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_LEFT] );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_RIGHT] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_RIGHT] ) )
         {
-          GroupElement.AddAttribute( "EdgeRight", GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_RIGHT] );
+          GroupElement.AddAttribute( "EdgeRight", GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_RIGHT] );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_BOTTOM_LEFT] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_BOTTOM_LEFT] ) )
         {
-          GroupElement.AddAttribute( "EdgeBottomLeft", GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_BOTTOM_LEFT] );
+          GroupElement.AddAttribute( "EdgeBottomLeft", GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_BOTTOM_LEFT] );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_BOTTOM] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_BOTTOM] ) )
         {
-          GroupElement.AddAttribute( "EdgeBottom", GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_BOTTOM] );
+          GroupElement.AddAttribute( "EdgeBottom", GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_BOTTOM] );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_BOTTOM_RIGHT] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_BOTTOM_RIGHT] ) )
         {
-          GroupElement.AddAttribute( "EdgeBottomRight", GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_BOTTOM_RIGHT] );
-        }
-
-        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_TOP_LEFT] ) )
-        {
-          GroupElement.AddAttribute( "SunkenEdgeTopLeft", GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_TOP_LEFT] );
-        }
-        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_TOP] ) )
-        {
-          GroupElement.AddAttribute( "SunkenEdgeTop", GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_TOP] );
-        }
-        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_TOP_RIGHT] ) )
-        {
-          GroupElement.AddAttribute( "SunkenEdgeTopRight", GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_TOP_RIGHT] );
-        }
-        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_LEFT] ) )
-        {
-          GroupElement.AddAttribute( "SunkenEdgeLeft", GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_LEFT] );
-        }
-        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_RIGHT] ) )
-        {
-          GroupElement.AddAttribute( "SunkenEdgeRight", GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_RIGHT] );
-        }
-        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_BOTTOM_LEFT] ) )
-        {
-          GroupElement.AddAttribute( "SunkenEdgeBottomLeft", GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_BOTTOM_LEFT] );
-        }
-        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_BOTTOM] ) )
-        {
-          GroupElement.AddAttribute( "SunkenEdgeBottom", GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_BOTTOM] );
-        }
-        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT] ) )
-        {
-          GroupElement.AddAttribute( "SunkenEdgeBottomRight", GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT] );
+          GroupElement.AddAttribute( "EdgeBottomRight", GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_BOTTOM_RIGHT] );
         }
 
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_UP] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_TOP_LEFT] ) )
         {
-          GroupElement.AddAttribute( "CustomSection.ArrowUp", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_UP] );
+          GroupElement.AddAttribute( "SunkenEdgeTopLeft", GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_TOP_LEFT] );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_UP_MOUSEOVER] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_TOP] ) )
         {
-          GroupElement.AddAttribute( "CustomSection.ArrowUpMouseOver", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_UP_MOUSEOVER] );
+          GroupElement.AddAttribute( "SunkenEdgeTop", GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_TOP] );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_UP_PUSHED] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_TOP_RIGHT] ) )
         {
-          GroupElement.AddAttribute( "CustomSection.ArrowUpPushed", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_UP_PUSHED] );
+          GroupElement.AddAttribute( "SunkenEdgeTopRight", GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_TOP_RIGHT] );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_UP_DISABLED] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_LEFT] ) )
         {
-          GroupElement.AddAttribute( "CustomSection.ArrowUpDisabled", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_UP_DISABLED] );
+          GroupElement.AddAttribute( "SunkenEdgeLeft", GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_LEFT] );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_DOWN] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_RIGHT] ) )
         {
-          GroupElement.AddAttribute( "CustomSection.ArrowDown", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_DOWN] );
+          GroupElement.AddAttribute( "SunkenEdgeRight", GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_RIGHT] );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_DOWN_MOUSEOVER] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_LEFT] ) )
         {
-          GroupElement.AddAttribute( "CustomSection.ArrowDownMouseOver", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_DOWN_MOUSEOVER] );
+          GroupElement.AddAttribute( "SunkenEdgeBottomLeft", GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_LEFT] );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_DOWN_PUSHED] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_BOTTOM] ) )
         {
-          GroupElement.AddAttribute( "CustomSection.ArrowDownPushed", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_DOWN_PUSHED] );
+          GroupElement.AddAttribute( "SunkenEdgeBottom", GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_BOTTOM] );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_DOWN_DISABLED] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT] ) )
         {
-          GroupElement.AddAttribute( "CustomSection.ArrowDownDisabled", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_DOWN_DISABLED] );
-        }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_LEFT] ) )
-        {
-          GroupElement.AddAttribute( "CustomSection.ArrowLeft", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_LEFT] );
-        }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_LEFT_MOUSEOVER] ) )
-        {
-          GroupElement.AddAttribute( "CustomSection.ArrowLeftMouseOver", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_LEFT_MOUSEOVER] );
-        }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_LEFT_PUSHED] ) )
-        {
-          GroupElement.AddAttribute( "CustomSection.ArrowLeftPushed", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_LEFT_PUSHED] );
-        }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_LEFT_DISABLED] ) )
-        {
-          GroupElement.AddAttribute( "CustomSection.ArrowLeftDisabled", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_LEFT_DISABLED] );
-        }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_RIGHT] ) )
-        {
-          GroupElement.AddAttribute( "CustomSection.ArrowRight", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_RIGHT] );
-        }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_RIGHT_MOUSEOVER] ) )
-        {
-          GroupElement.AddAttribute( "CustomSection.ArrowRightMouseOver", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_RIGHT_MOUSEOVER] );
-        }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_RIGHT_PUSHED] ) )
-        {
-          GroupElement.AddAttribute( "CustomSection.ArrowRightPushed", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_RIGHT_PUSHED] );
-        }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_RIGHT_DISABLED] ) )
-        {
-          GroupElement.AddAttribute( "CustomSection.ArrowRightDisabled", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_RIGHT_DISABLED] );
+          GroupElement.AddAttribute( "SunkenEdgeBottomRight", GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT] );
         }
 
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.BUTTON] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_UP ) ) )
         {
-          GroupElement.AddAttribute( "CustomSection.Button", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.BUTTON] );
+          GroupElement.AddAttribute( "CustomSection.ArrowUp", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_UP ) );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.BUTTON_MOUSEOVER] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_UP_MOUSEOVER ) ) )
         {
-          GroupElement.AddAttribute( "CustomSection.ButtonMouseOver", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.BUTTON_MOUSEOVER] );
+          GroupElement.AddAttribute( "CustomSection.ArrowUpMouseOver", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_UP_MOUSEOVER ) );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.BUTTON_PUSHED] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_UP_PUSHED ) ) )
         {
-          GroupElement.AddAttribute( "CustomSection.ButtonPushed", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.BUTTON_PUSHED] );
+          GroupElement.AddAttribute( "CustomSection.ArrowUpPushed", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_UP_PUSHED ) );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.BUTTON_DISABLED] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_UP_DISABLED ) ) )
         {
-          GroupElement.AddAttribute( "CustomSection.ButtonDisabled", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.BUTTON_DISABLED] );
+          GroupElement.AddAttribute( "CustomSection.ArrowUpDisabled", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_UP_DISABLED ) );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.CHECKBOX_CHECK] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_DOWN ) ) )
         {
-          GroupElement.AddAttribute( "CustomSection.CheckboxCheck", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.CHECKBOX_CHECK] );
+          GroupElement.AddAttribute( "CustomSection.ArrowDown", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_DOWN ) );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.CHECKBOX_CHECKED] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_DOWN_MOUSEOVER ) ) )
         {
-          GroupElement.AddAttribute( "CustomSection.CheckboxChecked", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.CHECKBOX_CHECKED] );
+          GroupElement.AddAttribute( "CustomSection.ArrowDownMouseOver", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_DOWN_MOUSEOVER ) );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.CHECKBOX_UNCHECKED] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_DOWN_PUSHED ) ) )
         {
-          GroupElement.AddAttribute( "CustomSection.CheckboxUnchecked", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.CHECKBOX_UNCHECKED] );
+          GroupElement.AddAttribute( "CustomSection.ArrowDownPushed", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_DOWN_PUSHED ) );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.COMBO_BUTTON] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_DOWN_DISABLED ) ) )
         {
-          GroupElement.AddAttribute( "CustomSection.ComboButton", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.COMBO_BUTTON] );
+          GroupElement.AddAttribute( "CustomSection.ArrowDownDisabled", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_DOWN_DISABLED ) );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.RADIOBUTTON_CHECKED] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_LEFT ) ) )
         {
-          GroupElement.AddAttribute( "CustomSection.RadioButtonChecked", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.RADIOBUTTON_CHECKED] );
+          GroupElement.AddAttribute( "CustomSection.ArrowLeft", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_LEFT ) );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.RADIOBUTTON_UNCHECKED] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_LEFT_MOUSEOVER ) ) )
         {
-          GroupElement.AddAttribute( "CustomSection.RadioButtonUnchecked", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.RADIOBUTTON_UNCHECKED] );
+          GroupElement.AddAttribute( "CustomSection.ArrowLeftMouseOver", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_LEFT_MOUSEOVER ) );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.SLIDER] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_LEFT_PUSHED ) ) )
         {
-          GroupElement.AddAttribute( "CustomSection.Slider", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.SLIDER] );
+          GroupElement.AddAttribute( "CustomSection.ArrowLeftPushed", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_LEFT_PUSHED ) );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.SLIDER_TOP] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_LEFT_DISABLED ) ) )
         {
-          GroupElement.AddAttribute( "CustomSection.Slider.Top", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.SLIDER_TOP] );
+          GroupElement.AddAttribute( "CustomSection.ArrowLeftDisabled", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_LEFT_DISABLED ) );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.SLIDER_VCENTER] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_RIGHT ) ) )
         {
-          GroupElement.AddAttribute( "CustomSection.Slider.VCenter", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.SLIDER_VCENTER] );
+          GroupElement.AddAttribute( "CustomSection.ArrowRight", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_RIGHT ) );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.SLIDER_BOTTOM] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_RIGHT_MOUSEOVER ) ) )
         {
-          GroupElement.AddAttribute( "CustomSection.Slider.Bottom", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.SLIDER_BOTTOM] );
+          GroupElement.AddAttribute( "CustomSection.ArrowRightMouseOver", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_RIGHT_MOUSEOVER ) );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.SLIDER_LEFT] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_RIGHT_PUSHED ) ) )
         {
-          GroupElement.AddAttribute( "CustomSection.Slider.Left", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.SLIDER_LEFT] );
+          GroupElement.AddAttribute( "CustomSection.ArrowRightPushed", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_RIGHT_PUSHED ) );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.SLIDER_HCENTER] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_RIGHT_DISABLED ) ) )
         {
-          GroupElement.AddAttribute( "CustomSection.Slider.HCenter", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.SLIDER_HCENTER] );
+          GroupElement.AddAttribute( "CustomSection.ArrowRightDisabled", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_RIGHT_DISABLED ) );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.SLIDER_RIGHT] ) )
+
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.BUTTON ) ) )
         {
-          GroupElement.AddAttribute( "CustomSection.Slider.Right", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.SLIDER_RIGHT] );
+          GroupElement.AddAttribute( "CustomSection.Button", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.BUTTON ) );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.TOGGLE_MINUS] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.BUTTON_MOUSEOVER ) ) )
         {
-          GroupElement.AddAttribute( "CustomSection.ToggleMinus", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.TOGGLE_MINUS] );
+          GroupElement.AddAttribute( "CustomSection.ButtonMouseOver", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.BUTTON_MOUSEOVER ) );
         }
-        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.TOGGLE_PLUS] ) )
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.BUTTON_PUSHED ) ) )
         {
-          GroupElement.AddAttribute( "CustomSection.TogglePlus", GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.TOGGLE_PLUS] );
+          GroupElement.AddAttribute( "CustomSection.ButtonPushed", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.BUTTON_PUSHED ) );
+        }
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.BUTTON_DISABLED ) ) )
+        {
+          GroupElement.AddAttribute( "CustomSection.ButtonDisabled", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.BUTTON_DISABLED ) );
+        }
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.CHECKBOX_CHECK ) ) )
+        {
+          GroupElement.AddAttribute( "CustomSection.CheckboxCheck", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.CHECKBOX_CHECK ) );
+        }
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.CHECKBOX_CHECKED ) ) )
+        {
+          GroupElement.AddAttribute( "CustomSection.CheckboxChecked", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.CHECKBOX_CHECKED ) );
+        }
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.CHECKBOX_UNCHECKED ) ) )
+        {
+          GroupElement.AddAttribute( "CustomSection.CheckboxUnchecked", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.CHECKBOX_UNCHECKED ) );
+        }
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.COMBO_BUTTON ) ) )
+        {
+          GroupElement.AddAttribute( "CustomSection.ComboButton", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.COMBO_BUTTON ) );
+        }
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.RADIOBUTTON_CHECKED ) ) )
+        {
+          GroupElement.AddAttribute( "CustomSection.RadioButtonChecked", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.RADIOBUTTON_CHECKED ) );
+        }
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.RADIOBUTTON_UNCHECKED ) ) )
+        {
+          GroupElement.AddAttribute( "CustomSection.RadioButtonUnchecked", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.RADIOBUTTON_UNCHECKED ) );
+        }
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER ) ) )
+        {
+          GroupElement.AddAttribute( "CustomSection.Slider", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER ) );
+        }
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER_TOP ) ) )
+        {
+          GroupElement.AddAttribute( "CustomSection.Slider.Top", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER_TOP ) );
+        }
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER_VCENTER ) ) )
+        {
+          GroupElement.AddAttribute( "CustomSection.Slider.VCenter", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER_VCENTER ) );
+        }
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER_BOTTOM ) ) )
+        {
+          GroupElement.AddAttribute( "CustomSection.Slider.Bottom", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER_BOTTOM ) );
+        }
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER_LEFT ) ) )
+        {
+          GroupElement.AddAttribute( "CustomSection.Slider.Left", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER_LEFT ) );
+        }
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER_HCENTER ) ) )
+        {
+          GroupElement.AddAttribute( "CustomSection.Slider.HCenter", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER_HCENTER ) );
+        }
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER_RIGHT ) ) )
+        {
+          GroupElement.AddAttribute( "CustomSection.Slider.Right", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER_RIGHT ) );
+        }
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.TOGGLE_MINUS ) ) )
+        {
+          GroupElement.AddAttribute( "CustomSection.ToggleMinus", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.TOGGLE_MINUS ) );
+        }
+        if ( !string.IsNullOrEmpty( GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.TOGGLE_PLUS ) ) )
+        {
+          GroupElement.AddAttribute( "CustomSection.TogglePlus", GUIManager.CustomTextureSectionName( DecentForms.CustomTextureSections.TOGGLE_PLUS ) );
         }
 
         for ( int i = 0; i < GUIManager.Color.Length; ++i )
         {
           if ( GUIManager.Color[i] != GUIManager.DefaultColor[i] )
           {
-            GroupElement.AddAttribute( "Color." + ( (GUI.GUIConstants.ColorIndex)i ).ToString(), GUIManager.Color[i].ToString( "X8" ) );
+            GroupElement.AddAttribute( "Color." + ( (DecentForms.ColorIndex)i ).ToString(), GUIManager.Color[i].ToString( "X8" ) );
           }
         }
         GroupElement.AddAttribute( "CustomClasses", GUIManager.CustomClassesToString() );
@@ -716,7 +719,7 @@ namespace AssetStudio
 
 
 
-    public Assets.GUIElement FindGUIElementByComponentRecursive( Assets.GUIElement Element, GUI.Component Component )
+    public Assets.GUIElement FindGUIElementByComponentRecursive( Assets.GUIElement Element, DecentForms.Control Component )
     {
       foreach ( Assets.GUIElement element in Element.Childs )
       {
@@ -735,7 +738,7 @@ namespace AssetStudio
 
 
 
-    public Assets.GUIElement FindGUIElementByComponent( GUI.Component Component )
+    public Assets.GUIElement FindGUIElementByComponent( DecentForms.Control Component )
     {
       if ( !Items.ContainsKey( AssetType.GUI_COMPONENT ) )
       {

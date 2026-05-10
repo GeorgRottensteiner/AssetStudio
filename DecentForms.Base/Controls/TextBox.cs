@@ -1,14 +1,61 @@
-﻿namespace DecentForms
+﻿using GR.Strings;
+using System.ComponentModel;
+
+namespace DecentForms
 {
+  [ControlClass( "Edit" )]
   public class TextBox : Control
   {
-    public TextBox()
+    public TextBox( GUIManager manager ) : base( manager )
     {
       //AccessibleRole = AccessibleRole.PushButton;
+      Flags = ComponentFlagType.TAB_STOP;
     }
 
-    private int                     _SelectionAnchor  = -1;
-    private int                     _CaretPos         = -1;
+
+
+    private int         _SelectionAnchor  = -1;
+    private int         _CaretPos         = -1;
+
+    private int         _MaxCharacters    = 0;
+    private string      _AllowedCharacters = "";
+
+
+
+    public int MaxCharacters
+    {
+      get
+      {
+        return _MaxCharacters;
+      }
+      set
+      {
+        if ( value >= 0 )
+        {
+          _MaxCharacters = value;
+          if ( Text.Length > _MaxCharacters )
+          {
+            Text = Text.Substring( 0, _MaxCharacters );
+          }
+          Invalidate();
+        }
+      }
+    }
+
+
+
+    public string AllowedCharacters
+    {
+      get
+      {
+        return _AllowedCharacters;
+      }
+      set
+      {
+        _AllowedCharacters = value;
+        Invalidate();
+      }
+    }
 
 
 
@@ -66,6 +113,42 @@
         _CaretPos         = Text.Length;
         Invalidate();
       }
+    }
+
+
+
+    public override void PropertiesToXML( XMLElement xmlComponent )
+    {
+      if ( MaxCharacters != 0 )
+      {
+        xmlComponent.AddAttribute( "MaxCharacters", MaxCharacters.ToString() );
+      }
+      if ( !string.IsNullOrEmpty( AllowedCharacters ) )
+      {
+        xmlComponent.AddAttribute( "AllowedCharacters", AllowedCharacters );
+      }
+
+      base.PropertiesToXML( xmlComponent );
+    }
+
+
+
+    public override bool ParseFromXML( XMLElement elementAsset )
+    {
+      if ( !base.ParseFromXML( elementAsset ) )
+      {
+        return false;
+      }
+
+      if ( elementAsset.HasAttribute( "MaxCharacters" ) )
+      {
+        MaxCharacters = GR.Convert.ToI32( elementAsset.Attribute( "MaxCharacters" ) );
+      }
+      if ( elementAsset.HasAttribute( "AllowedCharacters" ) )
+      {
+        AllowedCharacters = elementAsset.Attribute( "AllowedCharacters" );
+      }
+      return true;
     }
 
 

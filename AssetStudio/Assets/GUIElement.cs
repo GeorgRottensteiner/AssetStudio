@@ -1,11 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Windows.Forms;
-using AssetStudio.GUI;
-using AssetStudio.GUI.Components;
+using System.Runtime.CompilerServices;
+using DecentForms;
+using DecentForms.WinForms;
+using GR;
 using GR.Collections;
+
+
 
 namespace AssetStudio.Assets
 {
@@ -17,12 +19,13 @@ namespace AssetStudio.Assets
       HI_BORDER,
       CENTER,
       LO_OFFSET_BORDER,
-      HI_OFFSET_BORDER
+      HI_OFFSET_BORDER,
+      TEXT_BOTTOM_LINE
     };
 
     public class PotentialSnapInfo
     {
-      public Component      SnapToElement = null;
+      public Control        SnapToElement = null;
       public int            SnapPos = 0;
       public bool           SnapHorz = true;
       public SnapCategory   Category = SnapCategory.CENTER;
@@ -31,10 +34,10 @@ namespace AssetStudio.Assets
     public class DragHelpLine
     {
       // either x or y, depending on SnapHorz
-      public int                        LinePos = 0;
-      public bool                       SnapHorz = true;
-      public uint                       Color = 0xffffffff;
-      public Component                  ReferenceComponent = null;
+      public int            LinePos = 0;
+      public bool           SnapHorz = true;
+      public uint           Color = 0xffffffff;
+      public Control        ReferenceComponent = null;
       public SnapCategory   Category = SnapCategory.CENTER;
     }
 
@@ -61,12 +64,21 @@ namespace AssetStudio.Assets
         RIGHT,
         BOTTOM_LEFT,
         BOTTOM,
-        BOTTOM_RIGHT
+        BOTTOM_RIGHT,
+        INNER
       }
 
       public System.Drawing.Point     Position = new System.Drawing.Point();
       public Type                     DragType = Type.MOVE;
       public Edge                     DragEdge = Edge.CENTER;
+      public bool                     SnapCoords = true;
+
+      public int                      DragOffsetLeft = 4;
+      public int                      DragOffsetRight = 4;
+      public int                      DragOffsetTop = 4;
+      public int                      DragOffsetBottom = 4;
+
+
 
       public DragPoint( int X, int Y, Type Type, Edge Edge )
       {
@@ -87,7 +99,7 @@ namespace AssetStudio.Assets
 
 
 
-    public GUI.Component                Component = null;
+    public DecentForms.Control          Component = null;
     public string                       ComponentClass = "Component";
 
     public List<GUIElement>             Childs = new List<GUIElement>();
@@ -100,7 +112,7 @@ namespace AssetStudio.Assets
     public List<DragPoint>              m_DragPoints = new List<DragPoint>();
 
     private bool                        m_Dragging = false;
-    private GUI.Component               m_DraggingComponent = null;
+    private DecentForms.Control         m_DraggingComponent = null;
     private DragPoint                   m_DragPoint = null;
 
     private List<DragHelpLine>          m_DragHelpLines = new List<DragHelpLine>();
@@ -154,9 +166,9 @@ namespace AssetStudio.Assets
 
 
 
-    public GUI.Component TopParentComponent()
+    public DecentForms.Control TopParentComponent()
     {
-      GUI.Component topComponent = Component;
+      DecentForms.Control topComponent = Component;
       if ( topComponent == null )
       {
         return null;
@@ -196,14 +208,14 @@ namespace AssetStudio.Assets
       if ( Component != null )
       {
         // find topmost component
-        GUIElement      topElement = TopParentElement();
-        GUI.Component   displayedComponent = TopParentComponent();
+        GUIElement  topElement = TopParentElement();
+        var         displayedComponent = TopParentComponent();
         if ( ( displayedComponent != null )
         &&   ( displayedComponent.Visible ) )
         {
           Xtreme.XMViewport viewOrig = Context.Renderer.Viewport();
 
-          displayedComponent.Display( Context.Renderer, new System.Drawing.Point() );
+          Project.GUIManager.Renderer.RenderFullControl( displayedComponent );
 
           Context.Renderer.SetViewport( viewOrig );
 
@@ -221,19 +233,28 @@ namespace AssetStudio.Assets
                 List<DragPoint> dragPoints = BuildDragPointList( element.Component );
                 foreach ( DragPoint point in dragPoints )
                 {
-                  Context.Renderer.RenderRect2d( point.Position.X - 4, point.Position.Y - 4, 9, 9, 0xffffffff );
+                  Context.Renderer.RenderRect2d( point.Position.X - point.DragOffsetLeft, point.Position.Y - point.DragOffsetTop, 
+                                                 point.DragOffsetRight + point.DragOffsetLeft + 1, point.DragOffsetBottom + point.DragOffsetTop + 1, 
+                                                 0xffffffff );
+                  Context.Renderer.RenderRect2d( point.Position.X - point.DragOffsetLeft + 1, point.Position.Y - point.DragOffsetTop + 1,
+                                                 point.DragOffsetRight + point.DragOffsetLeft + 1 - 1, point.DragOffsetBottom + point.DragOffsetTop + 1 - 1,
+                                                 0xff000000 );
                 }
               }
             }
           }
         }
       }
-      if ( ( m_Dragging )
-      &&   ( m_DragHelpLines.Count > 0 ) )
+      if ( m_Dragging )
       {
+        // all other components snap info
         foreach ( var dragLine in m_DragHelpLines )
         {
-          if ( dragLine.SnapHorz )
+          if ( dragLine.Category == SnapCategory.TEXT_BOTTOM_LINE )
+          {
+            Context.Renderer.RenderLine2d( dragLine.ReferenceComponent.X, dragLine.LinePos, dragLine.ReferenceComponent.X + dragLine.ReferenceComponent.Width - 1, dragLine.LinePos, 0xffff00ff );
+          }
+          else if ( dragLine.SnapHorz )
           {
             Context.Renderer.RenderLine2d( dragLine.LinePos, 0, dragLine.LinePos, Context.Renderer.Height, dragLine.Color );
           }
@@ -241,13 +262,34 @@ namespace AssetStudio.Assets
           {
             Context.Renderer.RenderLine2d( 0, dragLine.LinePos, Context.Renderer.Width, dragLine.LinePos, dragLine.Color );
           }
+          // highlight reference component
           if ( dragLine.ReferenceComponent != null )
           {
-            int     x = dragLine.ReferenceComponent.ScreenLocation.X;
-            int     y = dragLine.ReferenceComponent.ScreenLocation.Y;
+            int     x = dragLine.ReferenceComponent.Location.X;
+            int     y = dragLine.ReferenceComponent.Location.Y;
             Context.Renderer.RenderRect2d( x, y, 
                                            dragLine.ReferenceComponent.Width, dragLine.ReferenceComponent.Height,
                                            0xffc0c0c0 );
+          }
+        }
+
+        // dragged component snap info
+        var draggedSnapInfo = new Set<PotentialSnapInfo>();
+        CollectControlSpecificSnapInfos( m_DraggingComponent, draggedSnapInfo );
+        Context.Renderer.SetShader( Xtreme.ShaderType.ST_FLAT_NO_TEXTURE );
+        foreach ( var dragLine in draggedSnapInfo )
+        {
+          if ( dragLine.Category == SnapCategory.TEXT_BOTTOM_LINE )
+          {
+            Context.Renderer.RenderLine2d( m_DraggingComponent.X, dragLine.SnapPos, m_DraggingComponent.X + m_DraggingComponent.Width - 1, dragLine.SnapPos, 0xffff00ff );
+          }
+          else if ( dragLine.SnapHorz )
+          {
+            Context.Renderer.RenderLine2d( dragLine.SnapPos, 0, dragLine.SnapPos, Context.Renderer.Height, 0xffffffff );
+          }
+          else
+          {
+            Context.Renderer.RenderLine2d( 0, dragLine.SnapPos, Context.Renderer.Width, dragLine.SnapPos, 0xffffffff );
           }
         }
       }
@@ -255,14 +297,14 @@ namespace AssetStudio.Assets
 
 
 
-    private void ParseColorFromAttribute( GUI.GUIConstants.ColorIndex ColorIndex, string AttributeName, GR.Strings.XMLElement elementAsset, GUI.Component Component )
+    private void ParseColorFromAttribute( DecentForms.ColorIndex ColorIndex, string AttributeName, GR.Strings.XMLElement elementAsset, DecentForms.Control Component )
     {
       if ( elementAsset.HasAttribute( AttributeName ) )
       {
         // TODO - set component color
         Component.SetColor( ColorIndex, GR.Convert.ToU32( elementAsset.Attribute( AttributeName ), 16 ) );
 
-        //GUI.GUIConstants.ColorIndex.ACTIVEBORDER, "Color.ActiveBorder", elementAsset, Component );  
+        //DecentForms.ColorIndex.ACTIVEBORDER, "Color.ActiveBorder", elementAsset, Component );  
       }
     }
 
@@ -279,50 +321,59 @@ namespace AssetStudio.Assets
       Component = Project.GUIManager.CreateComponent( ComponentClass );
       if ( Component != null )
       {
+        Component.SuspendLayout();
+
         Name = elementAsset.Attribute( "Name" );
-        Component.Caption = elementAsset.Attribute( "Caption" );
+        Component.Text = elementAsset.Attribute( "Caption" );
         Component.DefaultEventScript = elementAsset.Attribute( "DefaultEventScript" );
         Component.FontName = elementAsset.Attribute( "Font" );
         Component.CustomClass = elementAsset.Attribute( "CustomClass" );
 
 
         // overridden colors
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.ACTIVEBORDER, "Color.ActiveBorder", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.ACTIVECAPTION, "Color.ActiveCaption", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.APPWORKSPACE, "Color.AppWorkspace", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.BACKGROUND, "Color.Background", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.BTNFACE, "Color.ButtonFace", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.BTNHIGHLIGHT, "Color.ButtonHighlight", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.BTNSHADOW, "Color.ButtonShadow", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.BTNTEXT, "Color.ButtonText", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.CAPTIONTEXT, "Color.CaptionText", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.CURSOR, "Color.Cursor", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.GRADIENTACTIVECAPTION, "Color.GradientActiveCaption", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.GRADIENTINACTIVECAPTION, "Color.GradientInactiveCaption", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.GRAYTEXT, "Color.GrayText", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.HIGHLIGHT, "Color.Highlight", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.HIGHLIGHTTEXT, "Color.HighlightText", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.HOTLIGHT, "Color.Hotlight", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.HOTLIGHTTEXT, "Color.HotlightText", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.INACTIVEBORDER, "Color.InactiveBorder", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.INACTIVECAPTION, "Color.InactiveCaption", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.INACTIVECAPTIONTEXT, "Color.InactiveCaptionText", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.INFOBK, "Color.InfoBack", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.INFOTEXT, "Color.InfoText", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.MENU, "Color.Menu", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.MENUBAR, "Color.MenuBar", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.MENUHILIGHT, "Color.MenuHighlight", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.MENUTEXT, "Color.MenuText", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.NC_AREA, "Color.NCArea", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.SCROLLBAR, "Color.Scrollbar", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.THIN_BORDER, "Color.ThinBorder", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.THREEDDKSHADOW, "Color.3dDarkShadow", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.THREEDDLIGHT, "Color.3dLight", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.WINDOW, "Color.Window", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.WINDOWFRAME, "Color.WindowFrame", elementAsset, Component );
-        ParseColorFromAttribute( GUI.GUIConstants.ColorIndex.WINDOWTEXT, "Color.WindowText", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.ACTIVEBORDER, "Color.ACTIVEBORDER", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.ACTIVECAPTION, "Color.ACTIVECAPTION", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.APPWORKSPACE, "Color.APPWORKSPACE", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.BACKGROUND, "Color.BACKGROUND", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.BTNFACE, "Color.BTNFACE", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.BTNHIGHLIGHT, "Color.BTNHIGHLIGHT", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.BTNSHADOW, "Color.BTNSHADOW", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.BTNTEXT, "Color.BTNTEXT", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.CAPTIONTEXT, "Color.CAPTIONTEXT", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.CURSOR, "Color.CURSOR", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.FOCUS_RECT, "Color.FOCUS_RECT", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.GRADIENTACTIVECAPTION, "Color.GRADIENTACTIVECAPTION", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.GRADIENTINACTIVECAPTION, "Color.GRADIENTINACTIVECAPTION", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.GRAYTEXT, "Color.GRAYTEXT", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.HIGHLIGHT, "Color.HIGHLIGHT", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.HIGHLIGHTTEXT, "Color.HIGHLIGHTTEXT", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.HOTLIGHT, "Color.HOTLIGHT", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.HOTLIGHTTEXT, "Color.HOTLIGHTTEXT", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.HOTTIP_BACKGROUND, "Color.COL_HOTTIP_BACKGROUND", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.HOTTIP_TEXT, "Color.HOTTIP_TEXT", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.INACTIVEBORDER, "Color.INACTIVEBORDER", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.INACTIVECAPTION, "Color.INACTIVECAPTION", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.INACTIVECAPTIONTEXT, "Color.INACTIVECAPTIONTEXT", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.INFOBK, "Color.INFOBK", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.INFOTEXT, "Color.INFOTEXT", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.MENU, "Color.MENU", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.MENUBAR, "Color.MENUBAR", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.MENUHILIGHT, "Color.MENUHILIGHT", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.MENUTEXT, "Color.MENUTEXT", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.NC_AREA, "Color.NC_AREA", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.SCROLLBAR, "Color.SCROLLBAR", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.THIN_BORDER, "Color.THIN_BORDER", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.THREEDDKSHADOW, "Color.THREEDDKSHADOW", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.THREEDDLIGHT, "Color.THREEDDLIGHT", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.WINDOW, "Color.WINDOW", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.WINDOWFRAME, "Color.WINDOWFRAME", elementAsset, Component );
+        ParseColorFromAttribute( DecentForms.ColorIndex.WINDOWTEXT, "Color.WINDOWTEXT", elementAsset, Component );
 
-        return Component.ParseFromXML( elementAsset );
+        bool result = Component.ParseFromXML( elementAsset );
+
+        Component.ResumeLayout();
+
+        return result;
       }
       else
       {
@@ -333,12 +384,11 @@ namespace AssetStudio.Assets
 
 
 
-    public void SaveColorToAttribute( GUI.GUIConstants.ColorIndex ColorIndex, string Attribute, GR.Strings.XMLElement xmlComponent, GUI.Component Component )
+    public void SaveColorToAttribute( DecentForms.ColorIndex ColorIndex, string Attribute, GR.Strings.XMLElement xmlComponent, DecentForms.Control Component )
     {
-      GUI.Component.ColorHolder colorHolder = Component.GetColorHolder( ColorIndex );
-      if ( !colorHolder.UseDefault )
+      if ( Component.IsColorCustom( ColorIndex ) )
       {
-        xmlComponent.AddAttribute( Attribute, colorHolder.ToString() );
+        xmlComponent.AddAttribute( Attribute, Component.Color( ColorIndex ).ToString( "X" ) );
       }
     }
 
@@ -353,7 +403,7 @@ namespace AssetStudio.Assets
 
       if ( Component != null )
       {
-        xmlComponent.AddOptionalAttribute( "Caption", Component.Caption );
+        xmlComponent.AddOptionalAttribute( "Caption", Component.Text );
         xmlComponent.AddOptionalAttribute( "DefaultEventScript", Component.DefaultEventScript );
         xmlComponent.AddOptionalAttribute( "Name", Component.Name );
         xmlComponent.AddOptionalAttribute( "CustomClass", Component.CustomClass );
@@ -374,7 +424,7 @@ namespace AssetStudio.Assets
           xmlComponent.AddAttribute( "TextAlignment", ( (uint)Component.TextAlignment ).ToString() );
         }
         if ( ( Component.FontName.Length != 0 )
-        && ( Component.FontName != Constants.ASSET_DEFAULT ) )
+        &&   ( Component.FontName != Constants.ASSET_DEFAULT ) )
         {
           xmlComponent.AddAttribute( "Font", Component.FontName );
         }
@@ -389,6 +439,14 @@ namespace AssetStudio.Assets
         if ( Component.Style != 0 )
         {
           xmlComponent.AddAttribute( "Style", ( (uint)Component.Style ).ToString() );
+        }
+        if ( Component.Dock != 0 )
+        {
+          xmlComponent.AddAttribute( "Dock", ( (uint)Component.Dock ).ToString() );
+        }
+        if ( Component.Anchor != 0 )
+        {
+          xmlComponent.AddAttribute( "Anchor", ( (uint)Component.Anchor ).ToString() );
         }
         if ( Component.HotTipID != -1 )
         {
@@ -408,294 +466,213 @@ namespace AssetStudio.Assets
           xmlComponent.AddAttribute( "UserText", Component.UserText );
         }
 
-        if ( IsTextureSectionNameSet( Component, GUI.GUIConstants.SectionType.EDGE_TOP_LEFT ) )
+        if ( IsTextureSectionNameSet( Component, DecentForms.SectionType.EDGE_TOP_LEFT ) )
         {
-          xmlComponent.AddAttribute( "EdgeTopLeft", Component.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_TOP_LEFT] );
+          xmlComponent.AddAttribute( "EdgeTopLeft", Component.TextureSectionNames[(int)DecentForms.SectionType.EDGE_TOP_LEFT] );
         }
-        if ( IsTextureSectionNameSet( Component, GUI.GUIConstants.SectionType.EDGE_TOP ) )
+        if ( IsTextureSectionNameSet( Component, DecentForms.SectionType.EDGE_TOP ) )
         {
-          xmlComponent.AddAttribute( "EdgeTop", Component.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_TOP] );
+          xmlComponent.AddAttribute( "EdgeTop", Component.TextureSectionNames[(int)DecentForms.SectionType.EDGE_TOP] );
         }
-        if ( IsTextureSectionNameSet( Component, GUI.GUIConstants.SectionType.EDGE_TOP_RIGHT ) )
+        if ( IsTextureSectionNameSet( Component, DecentForms.SectionType.EDGE_TOP_RIGHT ) )
         {
-          xmlComponent.AddAttribute( "EdgeTopRight", Component.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_TOP_RIGHT] );
+          xmlComponent.AddAttribute( "EdgeTopRight", Component.TextureSectionNames[(int)DecentForms.SectionType.EDGE_TOP_RIGHT] );
         }
-        if ( IsTextureSectionNameSet( Component, GUI.GUIConstants.SectionType.EDGE_LEFT ) )
+        if ( IsTextureSectionNameSet( Component, DecentForms.SectionType.EDGE_LEFT ) )
         {
-          xmlComponent.AddAttribute( "EdgeLeft", Component.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_LEFT] );
+          xmlComponent.AddAttribute( "EdgeLeft", Component.TextureSectionNames[(int)DecentForms.SectionType.EDGE_LEFT] );
         }
-        if ( IsTextureSectionNameSet( Component, GUI.GUIConstants.SectionType.EDGE_RIGHT ) )
+        if ( IsTextureSectionNameSet( Component, DecentForms.SectionType.EDGE_RIGHT ) )
         {
-          xmlComponent.AddAttribute( "EdgeRight", Component.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_RIGHT] );
+          xmlComponent.AddAttribute( "EdgeRight", Component.TextureSectionNames[(int)DecentForms.SectionType.EDGE_RIGHT] );
         }
-        if ( IsTextureSectionNameSet( Component, GUI.GUIConstants.SectionType.EDGE_BOTTOM_LEFT ) )
+        if ( IsTextureSectionNameSet( Component, DecentForms.SectionType.EDGE_BOTTOM_LEFT ) )
         {
-          xmlComponent.AddAttribute( "EdgeBottomLeft", Component.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_BOTTOM_LEFT] );
+          xmlComponent.AddAttribute( "EdgeBottomLeft", Component.TextureSectionNames[(int)DecentForms.SectionType.EDGE_BOTTOM_LEFT] );
         }
-        if ( IsTextureSectionNameSet( Component, GUI.GUIConstants.SectionType.EDGE_BOTTOM ) )
+        if ( IsTextureSectionNameSet( Component, DecentForms.SectionType.EDGE_BOTTOM ) )
         {
-          xmlComponent.AddAttribute( "EdgeBottom", Component.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_BOTTOM] );
+          xmlComponent.AddAttribute( "EdgeBottom", Component.TextureSectionNames[(int)DecentForms.SectionType.EDGE_BOTTOM] );
         }
-        if ( IsTextureSectionNameSet( Component, GUI.GUIConstants.SectionType.EDGE_BOTTOM_RIGHT ) )
+        if ( IsTextureSectionNameSet( Component, DecentForms.SectionType.EDGE_BOTTOM_RIGHT ) )
         {
-          xmlComponent.AddAttribute( "EdgeBottomRight", Component.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_BOTTOM_RIGHT] );
-        }
-
-        if ( IsTextureSectionNameSet( Component, GUI.GUIConstants.SectionType.SUNKEN_EDGE_TOP_LEFT ) )
-        {
-          xmlComponent.AddAttribute( "SunkenEdgeTopLeft", Component.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_TOP_LEFT] );
-        }
-        if ( IsTextureSectionNameSet( Component, GUI.GUIConstants.SectionType.SUNKEN_EDGE_TOP ) )
-        {
-          xmlComponent.AddAttribute( "SunkenEdgeTop", Component.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_TOP] );
-        }
-        if ( IsTextureSectionNameSet( Component, GUI.GUIConstants.SectionType.SUNKEN_EDGE_TOP_RIGHT ) )
-        {
-          xmlComponent.AddAttribute( "SunkenEdgeTopRight", Component.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_TOP_RIGHT] );
-        }
-        if ( IsTextureSectionNameSet( Component, GUI.GUIConstants.SectionType.SUNKEN_EDGE_LEFT ) )
-        {
-          xmlComponent.AddAttribute( "SunkenEdgeLeft", Component.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_LEFT] );
-        }
-        if ( IsTextureSectionNameSet( Component, GUI.GUIConstants.SectionType.SUNKEN_EDGE_RIGHT ) )
-        {
-          xmlComponent.AddAttribute( "SunkenEdgeRight", Component.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_RIGHT] );
-        }
-        if ( IsTextureSectionNameSet( Component, GUI.GUIConstants.SectionType.SUNKEN_EDGE_BOTTOM_LEFT ) )
-        {
-          xmlComponent.AddAttribute( "SunkenEdgeBottomLeft", Component.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_BOTTOM_LEFT] );
-        }
-        if ( IsTextureSectionNameSet( Component, GUI.GUIConstants.SectionType.SUNKEN_EDGE_BOTTOM ) )
-        {
-          xmlComponent.AddAttribute( "SunkenEdgeBottom", Component.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_BOTTOM] );
-        }
-        if ( IsTextureSectionNameSet( Component, GUI.GUIConstants.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT ) )
-        {
-          xmlComponent.AddAttribute( "SunkenEdgeBottomRight", Component.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT] );
+          xmlComponent.AddAttribute( "EdgeBottomRight", Component.TextureSectionNames[(int)DecentForms.SectionType.EDGE_BOTTOM_RIGHT] );
         }
 
-        if ( IsTextureSectionNameSet( Component, GUI.GUIConstants.SectionType.BACKGROUND ) )
+        if ( IsTextureSectionNameSet( Component, DecentForms.SectionType.SUNKEN_EDGE_TOP_LEFT ) )
         {
-          xmlComponent.AddAttribute( "Background", Component.TextureSectionNames[(int)GUI.GUIConstants.SectionType.BACKGROUND] );
+          xmlComponent.AddAttribute( "SunkenEdgeTopLeft", Component.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_TOP_LEFT] );
         }
-        if ( Component.DirectCustomSection( AssetStudio.GUI.GUIConstants.CustomTextureSections.BUTTON ) != null )
+        if ( IsTextureSectionNameSet( Component, DecentForms.SectionType.SUNKEN_EDGE_TOP ) )
         {
-          xmlComponent.AddAttribute( "CustomSection.Button", Component.CustomTextureSectionName[GUI.GUIConstants.CustomTextureSections.BUTTON] );
+          xmlComponent.AddAttribute( "SunkenEdgeTop", Component.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_TOP] );
         }
-        if ( Component.DirectCustomSection( AssetStudio.GUI.GUIConstants.CustomTextureSections.BUTTON_MOUSEOVER ) != null )
+        if ( IsTextureSectionNameSet( Component, DecentForms.SectionType.SUNKEN_EDGE_TOP_RIGHT ) )
         {
-          xmlComponent.AddAttribute( "CustomSection.ButtonMouseOver", Component.CustomTextureSectionName[GUI.GUIConstants.CustomTextureSections.BUTTON_MOUSEOVER] );
+          xmlComponent.AddAttribute( "SunkenEdgeTopRight", Component.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_TOP_RIGHT] );
         }
-        if ( Component.DirectCustomSection( AssetStudio.GUI.GUIConstants.CustomTextureSections.BUTTON_PUSHED ) != null )
+        if ( IsTextureSectionNameSet( Component, DecentForms.SectionType.SUNKEN_EDGE_LEFT ) )
         {
-          xmlComponent.AddAttribute( "CustomSection.ButtonPushed", Component.CustomTextureSectionName[GUI.GUIConstants.CustomTextureSections.BUTTON_PUSHED] );
+          xmlComponent.AddAttribute( "SunkenEdgeLeft", Component.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_LEFT] );
         }
-        if ( Component.DirectCustomSection( AssetStudio.GUI.GUIConstants.CustomTextureSections.BUTTON_DISABLED ) != null )
+        if ( IsTextureSectionNameSet( Component, DecentForms.SectionType.SUNKEN_EDGE_RIGHT ) )
         {
-          xmlComponent.AddAttribute( "CustomSection.ButtonDisabled", Component.CustomTextureSectionName[GUI.GUIConstants.CustomTextureSections.BUTTON_DISABLED] );
+          xmlComponent.AddAttribute( "SunkenEdgeRight", Component.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_RIGHT] );
         }
-        if ( Component.DirectCustomSection( AssetStudio.GUI.GUIConstants.CustomTextureSections.TOGGLE_MINUS ) != null )
+        if ( IsTextureSectionNameSet( Component, DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_LEFT ) )
         {
-          xmlComponent.AddAttribute( "CustomSection.ToggleMinus", Component.CustomTextureSectionName[GUI.GUIConstants.CustomTextureSections.TOGGLE_MINUS] );
+          xmlComponent.AddAttribute( "SunkenEdgeBottomLeft", Component.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_LEFT] );
         }
-        if ( Component.DirectCustomSection( AssetStudio.GUI.GUIConstants.CustomTextureSections.TOGGLE_PLUS ) != null )
+        if ( IsTextureSectionNameSet( Component, DecentForms.SectionType.SUNKEN_EDGE_BOTTOM ) )
         {
-          xmlComponent.AddAttribute( "CustomSection.TogglePlus", Component.CustomTextureSectionName[GUI.GUIConstants.CustomTextureSections.TOGGLE_PLUS] );
+          xmlComponent.AddAttribute( "SunkenEdgeBottom", Component.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_BOTTOM] );
         }
-        if ( Component.DirectCustomSection( AssetStudio.GUI.GUIConstants.CustomTextureSections.ARROW_UP ) != null )
+        if ( IsTextureSectionNameSet( Component, DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT ) )
         {
-          xmlComponent.AddAttribute( "CustomSection.ArrowUp", Component.CustomTextureSectionName[GUI.GUIConstants.CustomTextureSections.ARROW_UP] );
-        }
-        if ( Component.DirectCustomSection( AssetStudio.GUI.GUIConstants.CustomTextureSections.ARROW_UP_MOUSEOVER ) != null )
-        {
-          xmlComponent.AddAttribute( "CustomSection.ArrowUpMouseOver", Component.CustomTextureSectionName[GUI.GUIConstants.CustomTextureSections.ARROW_UP_MOUSEOVER] );
-        }
-        if ( Component.DirectCustomSection( AssetStudio.GUI.GUIConstants.CustomTextureSections.ARROW_UP_PUSHED ) != null )
-        {
-          xmlComponent.AddAttribute( "CustomSection.ArrowUpPushed", Component.CustomTextureSectionName[GUI.GUIConstants.CustomTextureSections.ARROW_UP_PUSHED] );
-        }
-        if ( Component.DirectCustomSection( AssetStudio.GUI.GUIConstants.CustomTextureSections.ARROW_UP_DISABLED ) != null )
-        {
-          xmlComponent.AddAttribute( "CustomSection.ArrowUpDisabled", Component.CustomTextureSectionName[GUI.GUIConstants.CustomTextureSections.ARROW_UP_DISABLED] );
-        }
-        if ( Component.DirectCustomSection( AssetStudio.GUI.GUIConstants.CustomTextureSections.ARROW_DOWN ) != null )
-        {
-          xmlComponent.AddAttribute( "CustomSection.ArrowDown", Component.CustomTextureSectionName[GUI.GUIConstants.CustomTextureSections.ARROW_DOWN] );
-        }
-        if ( Component.DirectCustomSection( AssetStudio.GUI.GUIConstants.CustomTextureSections.ARROW_DOWN_MOUSEOVER ) != null )
-        {
-          xmlComponent.AddAttribute( "CustomSection.ArrowDownMouseOver", Component.CustomTextureSectionName[GUI.GUIConstants.CustomTextureSections.ARROW_DOWN_MOUSEOVER] );
-        }
-        if ( Component.DirectCustomSection( AssetStudio.GUI.GUIConstants.CustomTextureSections.ARROW_DOWN_PUSHED ) != null )
-        {
-          xmlComponent.AddAttribute( "CustomSection.ArrowDownPushed", Component.CustomTextureSectionName[GUI.GUIConstants.CustomTextureSections.ARROW_DOWN_PUSHED] );
-        }
-        if ( Component.DirectCustomSection( AssetStudio.GUI.GUIConstants.CustomTextureSections.ARROW_DOWN_DISABLED ) != null )
-        {
-          xmlComponent.AddAttribute( "CustomSection.ArrowDownDisabled", Component.CustomTextureSectionName[GUI.GUIConstants.CustomTextureSections.ARROW_DOWN_DISABLED] );
+          xmlComponent.AddAttribute( "SunkenEdgeBottomRight", Component.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT] );
         }
 
-        if ( Component.DirectCustomSection( AssetStudio.GUI.GUIConstants.CustomTextureSections.CHECKBOX_CHECK ) != null )
+        if ( IsTextureSectionNameSet( Component, DecentForms.SectionType.BACKGROUND ) )
         {
-          xmlComponent.AddAttribute( "CustomSection.CheckboxCheck", Component.CustomTextureSectionName[GUI.GUIConstants.CustomTextureSections.CHECKBOX_CHECK] );
+          xmlComponent.AddAttribute( "Background", Component.TextureSectionNames[(int)DecentForms.SectionType.BACKGROUND] );
         }
-        if ( Component.DirectCustomSection( AssetStudio.GUI.GUIConstants.CustomTextureSections.CHECKBOX_CHECKED ) != null )
+        if ( Component.DirectCustomSection( DecentForms.CustomTextureSections.BUTTON ) != null )
         {
-          xmlComponent.AddAttribute( "CustomSection.CheckboxChecked", Component.CustomTextureSectionName[GUI.GUIConstants.CustomTextureSections.CHECKBOX_CHECKED] );
+          xmlComponent.AddAttribute( "CustomSection.Button", Component.CustomTextureSectionName( DecentForms.CustomTextureSections.BUTTON ) );
         }
-        if ( Component.DirectCustomSection( AssetStudio.GUI.GUIConstants.CustomTextureSections.CHECKBOX_UNCHECKED ) != null )
+        if ( Component.DirectCustomSection( DecentForms.CustomTextureSections.BUTTON_MOUSEOVER ) != null )
         {
-          xmlComponent.AddAttribute( "CustomSection.CheckboxUnchecked", Component.CustomTextureSectionName[GUI.GUIConstants.CustomTextureSections.CHECKBOX_UNCHECKED] );
+          xmlComponent.AddAttribute( "CustomSection.ButtonMouseOver", Component.CustomTextureSectionName( DecentForms.CustomTextureSections.BUTTON_MOUSEOVER ) );
+        }
+        if ( Component.DirectCustomSection( DecentForms.CustomTextureSections.BUTTON_PUSHED ) != null )
+        {
+          xmlComponent.AddAttribute( "CustomSection.ButtonPushed", Component.CustomTextureSectionName( DecentForms.CustomTextureSections.BUTTON_PUSHED ) );
+        }
+        if ( Component.DirectCustomSection( DecentForms.CustomTextureSections.BUTTON_DISABLED ) != null )
+        {
+          xmlComponent.AddAttribute( "CustomSection.ButtonDisabled", Component.CustomTextureSectionName( DecentForms.CustomTextureSections.BUTTON_DISABLED ) );
+        }
+        if ( Component.DirectCustomSection( DecentForms.CustomTextureSections.TOGGLE_MINUS ) != null )
+        {
+          xmlComponent.AddAttribute( "CustomSection.ToggleMinus", Component.CustomTextureSectionName( DecentForms.CustomTextureSections.TOGGLE_MINUS ) );
+        }
+        if ( Component.DirectCustomSection( DecentForms.CustomTextureSections.TOGGLE_PLUS ) != null )
+        {
+          xmlComponent.AddAttribute( "CustomSection.TogglePlus", Component.CustomTextureSectionName( DecentForms.CustomTextureSections.TOGGLE_PLUS ) );
+        }
+        if ( Component.DirectCustomSection( DecentForms.CustomTextureSections.ARROW_UP ) != null )
+        {
+          xmlComponent.AddAttribute( "CustomSection.ArrowUp", Component.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_UP ) );
+        }
+        if ( Component.DirectCustomSection( DecentForms.CustomTextureSections.ARROW_UP_MOUSEOVER ) != null )
+        {
+          xmlComponent.AddAttribute( "CustomSection.ArrowUpMouseOver", Component.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_UP_MOUSEOVER ) );
+        }
+        if ( Component.DirectCustomSection( DecentForms.CustomTextureSections.ARROW_UP_PUSHED ) != null )
+        {
+          xmlComponent.AddAttribute( "CustomSection.ArrowUpPushed", Component.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_UP_PUSHED ) );
+        }
+        if ( Component.DirectCustomSection( DecentForms.CustomTextureSections.ARROW_UP_DISABLED ) != null )
+        {
+          xmlComponent.AddAttribute( "CustomSection.ArrowUpDisabled", Component.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_UP_DISABLED ) );
+        }
+        if ( Component.DirectCustomSection( DecentForms.CustomTextureSections.ARROW_DOWN ) != null )
+        {
+          xmlComponent.AddAttribute( "CustomSection.ArrowDown", Component.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_DOWN ) );
+        }
+        if ( Component.DirectCustomSection( DecentForms.CustomTextureSections.ARROW_DOWN_MOUSEOVER ) != null )
+        {
+          xmlComponent.AddAttribute( "CustomSection.ArrowDownMouseOver", Component.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_DOWN_MOUSEOVER ) );
+        }
+        if ( Component.DirectCustomSection( DecentForms.CustomTextureSections.ARROW_DOWN_PUSHED ) != null )
+        {
+          xmlComponent.AddAttribute( "CustomSection.ArrowDownPushed", Component.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_DOWN_PUSHED ) );
+        }
+        if ( Component.DirectCustomSection( DecentForms.CustomTextureSections.ARROW_DOWN_DISABLED ) != null )
+        {
+          xmlComponent.AddAttribute( "CustomSection.ArrowDownDisabled", Component.CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_DOWN_DISABLED ) );
         }
 
-        if ( Component.DirectCustomSection( AssetStudio.GUI.GUIConstants.CustomTextureSections.RADIOBUTTON_CHECKED ) != null )
+        if ( Component.DirectCustomSection( DecentForms.CustomTextureSections.CHECKBOX_CHECK ) != null )
         {
-          xmlComponent.AddAttribute( "CustomSection.RadioChecked", Component.CustomTextureSectionName[GUI.GUIConstants.CustomTextureSections.RADIOBUTTON_CHECKED] );
+          xmlComponent.AddAttribute( "CustomSection.CheckboxCheck", Component.CustomTextureSectionName( DecentForms.CustomTextureSections.CHECKBOX_CHECK ) );
         }
-        if ( Component.DirectCustomSection( AssetStudio.GUI.GUIConstants.CustomTextureSections.RADIOBUTTON_UNCHECKED ) != null )
+        if ( Component.DirectCustomSection( DecentForms.CustomTextureSections.CHECKBOX_CHECKED ) != null )
         {
-          xmlComponent.AddAttribute( "CustomSection.RadioUnchecked", Component.CustomTextureSectionName[GUI.GUIConstants.CustomTextureSections.RADIOBUTTON_UNCHECKED] );
+          xmlComponent.AddAttribute( "CustomSection.CheckboxChecked", Component.CustomTextureSectionName( DecentForms.CustomTextureSections.CHECKBOX_CHECKED ) );
+        }
+        if ( Component.DirectCustomSection( DecentForms.CustomTextureSections.CHECKBOX_UNCHECKED ) != null )
+        {
+          xmlComponent.AddAttribute( "CustomSection.CheckboxUnchecked", Component.CustomTextureSectionName( DecentForms.CustomTextureSections.CHECKBOX_UNCHECKED ) );
         }
 
-        if ( Component.DirectCustomSection( AssetStudio.GUI.GUIConstants.CustomTextureSections.SLIDER ) != null )
+        if ( Component.DirectCustomSection( DecentForms.CustomTextureSections.RADIOBUTTON_CHECKED ) != null )
         {
-          xmlComponent.AddAttribute( "CustomSection.Slider", Component.CustomTextureSectionName[GUI.GUIConstants.CustomTextureSections.SLIDER] );
+          xmlComponent.AddAttribute( "CustomSection.RadioChecked", Component.CustomTextureSectionName( DecentForms.CustomTextureSections.RADIOBUTTON_CHECKED ) );
+        }
+        if ( Component.DirectCustomSection( DecentForms.CustomTextureSections.RADIOBUTTON_UNCHECKED ) != null )
+        {
+          xmlComponent.AddAttribute( "CustomSection.RadioUnchecked", Component.CustomTextureSectionName( DecentForms.CustomTextureSections.RADIOBUTTON_UNCHECKED ) );
+        }
+
+        if ( Component.DirectCustomSection( DecentForms.CustomTextureSections.SLIDER ) != null )
+        {
+          xmlComponent.AddAttribute( "CustomSection.Slider", Component.CustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER ) );
         }
 
         // overridden colors
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.ACTIVEBORDER, "Color.ActiveBorder", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.ACTIVECAPTION, "Color.ActiveCaption", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.APPWORKSPACE, "Color.AppWorkspace", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.BACKGROUND, "Color.Background", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.BTNFACE, "Color.ButtonFace", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.BTNHIGHLIGHT, "Color.ButtonHighlight", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.BTNSHADOW, "Color.ButtonShadow", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.BTNTEXT, "Color.ButtonText", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.CAPTIONTEXT, "Color.CaptionText", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.CURSOR, "Color.Cursor", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.GRADIENTACTIVECAPTION, "Color.GradientActiveCaption", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.GRADIENTINACTIVECAPTION, "Color.GradientInactiveCaption", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.GRAYTEXT, "Color.GrayText", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.HIGHLIGHT, "Color.Highlight", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.HIGHLIGHTTEXT, "Color.HighlightText", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.HOTLIGHT, "Color.Hotlight", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.HOTLIGHTTEXT, "Color.HotlightText", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.INACTIVEBORDER, "Color.InactiveBorder", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.INACTIVECAPTION, "Color.InactiveCaption", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.INACTIVECAPTIONTEXT, "Color.InactiveCaptionText", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.INFOBK, "Color.InfoBack", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.INFOTEXT, "Color.InfoText", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.MENU, "Color.Menu", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.MENUBAR, "Color.MenuBar", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.MENUHILIGHT, "Color.MenuHighlight", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.MENUTEXT, "Color.MenuText", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.NC_AREA, "Color.NCArea", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.SCROLLBAR, "Color.Scrollbar", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.THIN_BORDER, "Color.ThinBorder", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.THREEDDKSHADOW, "Color.3dDarkShadow", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.THREEDDLIGHT, "Color.3dLight", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.WINDOW, "Color.Window", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.WINDOWFRAME, "Color.WindowFrame", xmlComponent, Component );
-        SaveColorToAttribute( GUI.GUIConstants.ColorIndex.WINDOWTEXT, "Color.WindowText", xmlComponent, Component );
-        if ( Component is GUI.Components.GUIImage )
+        SaveColorToAttribute( DecentForms.ColorIndex.ACTIVEBORDER, "Color.ACTIVEBORDER", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.ACTIVECAPTION, "Color.ACTIVECAPTION", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.APPWORKSPACE, "Color.APPWORKSPACE", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.BACKGROUND, "Color.BACKGROUND", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.BTNFACE, "Color.BTNFACE", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.BTNHIGHLIGHT, "Color.BTNHIGHLIGHT", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.BTNSHADOW, "Color.BTNSHADOW", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.BTNTEXT, "Color.BTNTEXT", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.CAPTIONTEXT, "Color.CAPTIONTEXT", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.CURSOR, "Color.CURSOR", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.FOCUS_RECT, "Color.FOCUS_RECT", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.GRADIENTACTIVECAPTION, "Color.GRADIENTACTIVECAPTION", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.GRADIENTINACTIVECAPTION, "Color.GRADIENTINACTIVECAPTION", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.GRAYTEXT, "Color.GRAYTEXT", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.HIGHLIGHT, "Color.HIGHLIGHT", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.HIGHLIGHTTEXT, "Color.HIGHLIGHTTEXT", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.HOTLIGHT, "Color.HOTLIGHT", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.HOTLIGHTTEXT, "Color.HOTLIGHTTEXT", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.HOTTIP_BACKGROUND, "Color.HOTTIP_BACKGROUND", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.HOTTIP_TEXT, "Color.HOTTIP_TEXT", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.INACTIVEBORDER, "Color.INACTIVEBORDER", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.INACTIVECAPTION, "Color.INACTIVECAPTION", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.INACTIVECAPTIONTEXT, "Color.COL_INACTIVECAPTIONTEXT", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.INFOBK, "Color.INFOBK", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.INFOTEXT, "Color.INFOTEXT", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.MENU, "Color.MENU", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.MENUBAR, "Color.MENUBAR", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.MENUHILIGHT, "Color.MENUHILIGHT", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.MENUTEXT, "Color.MENUTEXT", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.NC_AREA, "Color.NC_AREA", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.SCROLLBAR, "Color.SCROLLBAR", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.THIN_BORDER, "Color.THIN_BORDER", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.THREEDDKSHADOW, "Color.THREEDDKSHADOW", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.THREEDDLIGHT, "Color.THREEDDLIGHT", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.WINDOW, "Color.WINDOW", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.WINDOWFRAME, "Color.WINDOWFRAME", xmlComponent, Component );
+        SaveColorToAttribute( DecentForms.ColorIndex.WINDOWTEXT, "Color.WINDOWTEXT", xmlComponent, Component );
+
+        Component.PropertiesToXML( xmlComponent );
+
+        if ( Component is SplitterPanel )
         {
-          GUI.Components.GUIImage image = (GUI.Components.GUIImage)Component;
-
-          if ( image.ImageName != "" )
-          {
-            xmlComponent.AddAttribute( "Image", image.ImageName );
-          }
-        }
-        if ( Component is GUI.Components.GUIScreen )
-        {
-          GUI.Components.GUIScreen screen = (GUI.Components.GUIScreen)Component;
-
-          if ( screen.ImageName != "" )
-          {
-            xmlComponent.AddAttribute( "Image", screen.ImageName );
-          }
-        }
-        if ( Component is GUI.Components.GUIListbox )
-        {
-          GUI.Components.GUIListbox list = (GUI.Components.GUIListbox)Component;
-
-          if ( list.ItemWidth != 0 )
-          {
-            xmlComponent.AddAttribute( "ItemWidth", list.ItemWidth.ToString() );
-          }
-          if ( list.ItemHeight != 12 )
-          {
-            xmlComponent.AddAttribute( "ItemHeight", list.ItemHeight.ToString() );
-          }
-        }
-        if ( Component is GUI.Components.GUIEdit )
-        {
-          GUI.Components.GUIEdit edit = (GUI.Components.GUIEdit)Component;
-
-          if ( edit.MaxCharacters != 0 )
-          {
-            xmlComponent.AddAttribute( "MaxCharacters", edit.MaxCharacters.ToString() );
-          }
-          if ( !string.IsNullOrEmpty( edit.AllowedCharacters ) )
-          {
-            xmlComponent.AddAttribute( "AllowedCharacters", edit.AllowedCharacters );
-          }
-        }
-        if ( Component is GUI.Components.GUIPullIn )
-        {
-          GUI.Components.GUIPullIn pullIn = (GUI.Components.GUIPullIn)Component;
-
-          xmlComponent.AddAttribute( "CaptionSize", pullIn.CaptionSize.ToString() );
-        }
-        if ( Component is GUI.Components.GUIScrollbar )
-        {
-          GUI.Components.GUIScrollbar scrollbar = (GUI.Components.GUIScrollbar)Component;
-
-          if ( scrollbar.Min != 0 )
-          {
-            xmlComponent.AddAttribute( "Min", scrollbar.Min.ToString() );
-          }
-          if ( scrollbar.Max != 0 )
-          {
-            xmlComponent.AddAttribute( "Max", scrollbar.Max.ToString() );
-          }
-        }
-        if ( Component is GUI.Components.GUISlider )
-        {
-          GUI.Components.GUISlider slider = (GUI.Components.GUISlider)Component;
-
-          if ( slider.Range != 100 )
-          {
-            xmlComponent.AddAttribute( "FullLength", slider.Range.ToString() );
-          }
-        }
-        if ( Component is GUI.Components.GUIListControl )
-        {
-          GUI.Components.GUIListControl listControl = (GUI.Components.GUIListControl)Component;
-
-          xmlComponent.AddAttribute( "HeaderHeight", listControl.HeaderHeight.ToString() );
-          xmlComponent.AddAttribute( "ItemHeight", listControl.ItemHeight.ToString() );
-
-          foreach ( GUI.Components.GUIListControl.Column column in listControl.Columns )
-          {
-            GR.Strings.XMLElement   xmlColumn = new GR.Strings.XMLElement( "Column" );
-            if ( column.DBTextID != -1 )
-            {
-              xmlColumn.AddAttribute( "ID", column.DBTextID.ToString() );
-            }
-            else
-            {
-              xmlColumn.AddAttribute( "Name", column.Name );
-            }
-            xmlColumn.AddAttribute( "Width", column.Width.ToString() );
-            xmlColumn.AddAttribute( "TextAlignment", ( (int)column.Alignment ).ToString() );
-
-            xmlComponent.AddChild( xmlColumn );
-          }
+          int x = 2;
         }
 
         foreach ( GUIElement guiElement in Childs )
         {
+          if ( guiElement.Component.IsHiddenInDesigner )
+          {
+            continue;
+          }
+
           GR.Strings.XMLElement   xmlElementChild = guiElement.ToXML();
           xmlComponent.AddChild( xmlElementChild );
         }
@@ -706,7 +683,7 @@ namespace AssetStudio.Assets
 
 
 
-    private bool IsTextureSectionNameSet( Component Component, GUIConstants.SectionType SectionType )
+    private bool IsTextureSectionNameSet( DecentForms.Control Component, DecentForms.SectionType SectionType )
     {
       if ( ( Component.TextureSectionNames[(int)SectionType] != null )
       &&   ( Component.TextureSectionNames[(int)SectionType] != Constants.ASSET_DEFAULT ) )
@@ -718,8 +695,9 @@ namespace AssetStudio.Assets
 
 
 
-    private bool HandleStartDrag( int X, int Y )
+    private DragPoint DetermineDragPoint( int x, int y, out GUIElement dragElement )
     {
+      dragElement = null;
       GUIElement topElement = TopParentElement();
       foreach ( System.Windows.Forms.TreeNode node in Project.AssetTree.SelectedNodes )
       {
@@ -731,55 +709,66 @@ namespace AssetStudio.Assets
             List<DragPoint> dragPoints = BuildDragPointList( element.Component );
             foreach ( DragPoint point in dragPoints )
             {
-              if ( ( X >= point.Position.X - 4 )
-              &&   ( X <= point.Position.X + 4 )
-              &&   ( Y >= point.Position.Y - 4 )
-              &&   ( Y <= point.Position.Y + 4 ) )
+              if ( ( x >= point.Position.X - point.DragOffsetLeft )
+              &&   ( x <= point.Position.X + point.DragOffsetRight )
+              &&   ( y >= point.Position.Y - point.DragOffsetTop )
+              &&   ( y <= point.Position.Y + point.DragOffsetBottom ) )
               {
-                m_Dragging          = true;
-                m_DraggingComponent = element.Component;
-                m_DragPoint         = point;
-
-                if ( point.DragType == DragPoint.Type.MOVE )
-                {
-                  if ( System.Windows.Forms.Control.ModifierKeys == System.Windows.Forms.Keys.Control )
-                  {
-                    // clone!
-                    List<GUIElement>    clonedElements = new List<GUIElement>();
-                    List<System.Windows.Forms.TreeNode>   clonedElementNodes = new List<System.Windows.Forms.TreeNode>();
-
-                    foreach ( var component in m_SelectedElements )
-                    {
-                      System.Windows.Forms.TreeNode cloneNode = Project.ProjectForm.CloneNodeAndAsset( component.m_Node );
-                      if ( cloneNode != null )
-                      {
-                        clonedElements.Add( (AssetStudio.Assets.GUIElement)cloneNode.Tag );
-                        clonedElementNodes.Add( cloneNode );
-                      }
-                      if ( ( cloneNode != null )
-                      &&   ( component.Component == m_DraggingComponent ) )
-                      {
-                        m_DraggingComponent = ( (AssetStudio.Assets.GUIElement)cloneNode.Tag ).Component;
-                      }
-                    }
-                    Project.AssetTree.SelectedNodes = clonedElementNodes;
-                    m_SelectedElements = clonedElements;
-                    //Project.MainForm.m_CurrentItem = m_DraggingComponent.Tr
-                    Modified = true;
-                  }
-                }
-                return true;
+                dragElement = element;
+                return point;
               }
             }
           }
         }
       }
-      return false;
+      return null;
     }
 
 
 
-    private void SnapCoordinates( GUI.Component ComponentToSnapTo, Set<PotentialSnapInfo> PotentialPos, ref int X, ref int Y )
+    private bool HandleStartDrag( DragPoint point, GUIElement dragElement )
+    {
+      if ( point == null )
+      {
+        return false;
+      }
+      m_Dragging          = true;
+      m_DraggingComponent = dragElement.Component;
+      m_DragPoint         = point;
+
+      if ( point.DragType == DragPoint.Type.MOVE )
+      {
+        if ( System.Windows.Forms.Control.ModifierKeys == System.Windows.Forms.Keys.Control )
+        {
+          // clone!
+          List<GUIElement>    clonedElements = new List<GUIElement>();
+          List<System.Windows.Forms.TreeNode>   clonedElementNodes = new List<System.Windows.Forms.TreeNode>();
+
+          foreach ( var component in m_SelectedElements )
+          {
+            System.Windows.Forms.TreeNode cloneNode = Project.ProjectForm.CloneNodeAndAsset( component.m_Node );
+            if ( cloneNode != null )
+            {
+              clonedElements.Add( (AssetStudio.Assets.GUIElement)cloneNode.Tag );
+              clonedElementNodes.Add( cloneNode );
+            }
+            if ( ( cloneNode != null )
+            &&   ( component.Component == m_DraggingComponent ) )
+            {
+              m_DraggingComponent = ( (AssetStudio.Assets.GUIElement)cloneNode.Tag ).Component;
+            }
+          }
+          Project.AssetTree.SelectedNodes = clonedElementNodes;
+          m_SelectedElements = clonedElements;
+          Modified = true;
+        }
+      }
+      return true;
+    }
+
+
+
+    private void SnapCoordinates( DecentForms.Control ComponentToSnapTo, Set<PotentialSnapInfo> PotentialPos, ref int X, ref int Y )
     {
       if ( ( m_DragPoint.DragType == DragPoint.Type.MOVE )
       ||   ( m_DragPoint.DragType == DragPoint.Type.LEFT_RIGHT )
@@ -809,7 +798,13 @@ namespace AssetStudio.Assets
         {
           //Debug.Log( "Snapped X: " + potSnapInfo.Category + " of " + potSnapInfo.SnapToElement.Caption + "/" + potSnapInfo.SnapToElement.ID + " at " + X + " to " + closestX );
           X = closestX;
-          m_DragHelpLines.Add( new DragHelpLine() { LinePos = X, SnapHorz = true, ReferenceComponent = potSnapInfo.SnapToElement } );
+
+          var color = 0xffffffff;
+          if ( potSnapInfo.Category == SnapCategory.TEXT_BOTTOM_LINE )
+          {
+            color = 0xffff00ff;
+          }
+          m_DragHelpLines.Add( new DragHelpLine() { LinePos = X, SnapHorz = true, ReferenceComponent = potSnapInfo.SnapToElement, Color = color } );
         }
       }
       if ( ( m_DragPoint.DragType == DragPoint.Type.MOVE )
@@ -840,7 +835,13 @@ namespace AssetStudio.Assets
         if ( potSnapInfo != null )
         {
           Y = closestY;
-          m_DragHelpLines.Add( new DragHelpLine() { LinePos = Y, SnapHorz = false, ReferenceComponent = potSnapInfo.SnapToElement } );
+          var color = 0xffffffff;
+          if ( potSnapInfo.Category == SnapCategory.TEXT_BOTTOM_LINE )
+          {
+            color = 0xffff00ff;
+          }
+
+          m_DragHelpLines.Add( new DragHelpLine() { LinePos = Y, SnapHorz = false, ReferenceComponent = potSnapInfo.SnapToElement, Color = color } );
           //Debug.Log( "Snapped Y: " + potSnapInfo.Category + " of " + potSnapInfo.SnapToElement.Caption );
         }
       }
@@ -850,8 +851,8 @@ namespace AssetStudio.Assets
 
     private void SnapCoordinate( ref int X, ref int Y )
     {
-      GUIElement    topElement = TopParentElement();
-      GUI.Component displayedComponent = TopParentComponent();
+      GUIElement  topElement = TopParentElement();
+      var         displayedComponent = TopParentComponent();
 
       var potentialPos = new GR.Collections.Set<PotentialSnapInfo>();
 
@@ -862,14 +863,14 @@ namespace AssetStudio.Assets
 
 
 
-    private void CollectSnapCoordinates( Component ComponentToSnapTo, Set<PotentialSnapInfo> PotentialPos )
+    private void CollectSnapCoordinates( DecentForms.Control ComponentToSnapTo, Set<PotentialSnapInfo> PotentialPos )
     {
       //Debug.Log( "Collect snap coords from " + ComponentToSnapTo.Caption + "/" + ComponentToSnapTo.ID );
       if ( ComponentToSnapTo == this.Component )
       {
         return;
       }
-      foreach ( GUI.Component child in ComponentToSnapTo.Childs )
+      foreach ( var child in ComponentToSnapTo.Controls )
       {
         if ( child != m_DraggingComponent )
         {
@@ -894,8 +895,8 @@ namespace AssetStudio.Assets
         PotentialPos.Add( new PotentialSnapInfo() { SnapHorz = false, SnapToElement = Component.Parent, SnapPos = y + insetDistance, Category = SnapCategory.LO_BORDER } );
 
         // client lower right
-        x = Component.Parent.ClientRect.Width - 1;
-        y = Component.Parent.ClientRect.Height - 1;
+        x = Component.Parent.ClientRectangle.Width - 1;
+        y = Component.Parent.ClientRectangle.Height - 1;
         Component.Parent.ClientToScreen( ref x, ref y );
         PotentialPos.Add( new PotentialSnapInfo() { SnapHorz = true, SnapToElement = Component.Parent, SnapPos = x, Category = SnapCategory.HI_BORDER } );
         PotentialPos.Add( new PotentialSnapInfo() { SnapHorz = false, SnapToElement = Component.Parent, SnapPos = y, Category = SnapCategory.HI_BORDER } );
@@ -903,8 +904,8 @@ namespace AssetStudio.Assets
         PotentialPos.Add( new PotentialSnapInfo() { SnapHorz = false, SnapToElement = Component.Parent, SnapPos = y - insetDistance, Category = SnapCategory.HI_BORDER } );
 
         // client center
-        x = Component.Parent.ClientRect.Width / 2;
-        y = Component.Parent.ClientRect.Height / 2;
+        x = Component.Parent.ClientRectangle.Width / 2;
+        y = Component.Parent.ClientRectangle.Height / 2;
         Component.Parent.ClientToScreen( ref x, ref y );
 
         PotentialPos.Add( new PotentialSnapInfo() { SnapHorz = true, SnapToElement = Component.Parent, SnapPos = x, Category = SnapCategory.CENTER } );
@@ -913,20 +914,20 @@ namespace AssetStudio.Assets
       if ( ComponentToSnapTo != null )
       {
         // window pos
-        int x = ComponentToSnapTo.ScreenLocation.X;
-        int y = ComponentToSnapTo.ScreenLocation.Y;
+        int x = ComponentToSnapTo.Location.X;
+        int y = ComponentToSnapTo.Location.Y;
         PotentialPos.Add( new PotentialSnapInfo() { SnapHorz = true, SnapToElement = ComponentToSnapTo, SnapPos = x, Category = SnapCategory.LO_BORDER } );
         PotentialPos.Add( new PotentialSnapInfo() { SnapHorz = false, SnapToElement = ComponentToSnapTo, SnapPos = y, Category = SnapCategory.LO_BORDER } );
 
         // window lower right
-        x = ComponentToSnapTo.ScreenLocation.X + ComponentToSnapTo.Width - 1;
-        y = ComponentToSnapTo.ScreenLocation.Y + ComponentToSnapTo.Height - 1;
+        x = ComponentToSnapTo.Location.X + ComponentToSnapTo.Width - 1;
+        y = ComponentToSnapTo.Location.Y + ComponentToSnapTo.Height - 1;
         PotentialPos.Add( new PotentialSnapInfo() { SnapHorz = true, SnapToElement = ComponentToSnapTo, SnapPos = x, Category = SnapCategory.HI_BORDER } );
         PotentialPos.Add( new PotentialSnapInfo() { SnapHorz = false, SnapToElement = ComponentToSnapTo, SnapPos = y, Category = SnapCategory.HI_BORDER } );
 
         // window center
-        x = ComponentToSnapTo.ScreenLocation.X + ComponentToSnapTo.Width / 2;
-        y = ComponentToSnapTo.ScreenLocation.Y + ComponentToSnapTo.Height / 2;
+        x = ComponentToSnapTo.Location.X + ComponentToSnapTo.Width / 2;
+        y = ComponentToSnapTo.Location.Y + ComponentToSnapTo.Height / 2;
         PotentialPos.Add( new PotentialSnapInfo() { SnapHorz = true, SnapToElement = ComponentToSnapTo, SnapPos = x, Category = SnapCategory.CENTER } );
         PotentialPos.Add( new PotentialSnapInfo() { SnapHorz = false, SnapToElement = ComponentToSnapTo, SnapPos = y, Category = SnapCategory.CENTER } );
 
@@ -960,11 +961,35 @@ namespace AssetStudio.Assets
         xOffsetToLeftBorder = 0;
         yOffsetToTopBorder = 0;
 
+        // edges
+        PotentialPos.Add( new PotentialSnapInfo() { SnapHorz = true, SnapToElement = ComponentToSnapTo, SnapPos = ComponentToSnapTo.Location.X + ComponentToSnapTo.Width - 1 - componentDistance - xOffsetToLeftBorder, Category = SnapCategory.LO_OFFSET_BORDER } );
+        PotentialPos.Add( new PotentialSnapInfo() { SnapHorz = true, SnapToElement = ComponentToSnapTo, SnapPos = ComponentToSnapTo.Location.X + ComponentToSnapTo.Width - 1 + componentDistance - xOffsetToLeftBorder, Category = SnapCategory.HI_OFFSET_BORDER } );
+        PotentialPos.Add( new PotentialSnapInfo() { SnapHorz = false, SnapToElement = ComponentToSnapTo, SnapPos = ComponentToSnapTo.Location.Y + ComponentToSnapTo.Height - 1 - componentDistance - yOffsetToTopBorder, Category = SnapCategory.LO_OFFSET_BORDER } );
+        PotentialPos.Add( new PotentialSnapInfo() { SnapHorz = false, SnapToElement = ComponentToSnapTo, SnapPos = ComponentToSnapTo.Location.Y + ComponentToSnapTo.Height - 1 + componentDistance - yOffsetToTopBorder, Category = SnapCategory.HI_OFFSET_BORDER } );
 
-        PotentialPos.Add( new PotentialSnapInfo() { SnapHorz = true, SnapToElement = ComponentToSnapTo, SnapPos = ComponentToSnapTo.ScreenLocation.X + ComponentToSnapTo.Width - 1 - componentDistance - xOffsetToLeftBorder, Category = SnapCategory.LO_OFFSET_BORDER } );
-        PotentialPos.Add( new PotentialSnapInfo() { SnapHorz = true, SnapToElement = ComponentToSnapTo, SnapPos = ComponentToSnapTo.ScreenLocation.X + ComponentToSnapTo.Width - 1 + componentDistance - xOffsetToLeftBorder, Category = SnapCategory.HI_OFFSET_BORDER } );
-        PotentialPos.Add( new PotentialSnapInfo() { SnapHorz = false, SnapToElement = ComponentToSnapTo, SnapPos = ComponentToSnapTo.ScreenLocation.Y + ComponentToSnapTo.Height - 1 - componentDistance - yOffsetToTopBorder, Category = SnapCategory.LO_OFFSET_BORDER } );
-        PotentialPos.Add( new PotentialSnapInfo() { SnapHorz = false, SnapToElement = ComponentToSnapTo, SnapPos = ComponentToSnapTo.ScreenLocation.Y + ComponentToSnapTo.Height - 1 + componentDistance - yOffsetToTopBorder, Category = SnapCategory.HI_OFFSET_BORDER } ); 
+        // text bottom line snap
+        CollectControlSpecificSnapInfos( ComponentToSnapTo, PotentialPos );
+      }
+    }
+
+
+
+    private void CollectControlSpecificSnapInfos( Control componentToSnapTo, Set<PotentialSnapInfo> potentialPos )
+    {
+      if ( ( componentToSnapTo is DecentForms.TextBox )
+      ||   ( componentToSnapTo is DecentForms.Label ) )
+      {
+        if ( ( componentToSnapTo.TextAlignment & TextAlignment.MULTILINE ) == 0 )
+        {
+          int textBottomLine = componentToSnapTo.Font.MeasureText().Height;
+          potentialPos.Add( new PotentialSnapInfo() 
+            { 
+              SnapHorz      = false, 
+              SnapToElement = componentToSnapTo, 
+              SnapPos       = componentToSnapTo.Location.Y + textBottomLine, 
+              Category      = SnapCategory.TEXT_BOTTOM_LINE 
+            } );
+        }
       }
     }
 
@@ -979,9 +1004,12 @@ namespace AssetStudio.Assets
 
       m_DragHelpLines.Clear();
 
-      SnapCoordinate( ref X, ref Y );
+      if ( m_DragPoint.SnapCoords )
+      {
+        SnapCoordinate( ref X, ref Y );
+      }
 
-      GUI.Component parent = m_DraggingComponent.Parent;
+      var parent = m_DraggingComponent.Parent;
       if ( parent != null )
       {
         parent.ScreenToClient( ref X, ref Y );
@@ -991,6 +1019,7 @@ namespace AssetStudio.Assets
       int newY      = m_DraggingComponent.Y;
       int newWidth  = m_DraggingComponent.Width;
       int newHeight = m_DraggingComponent.Height;
+      var anchorBitsToIgnore = AnchorStyles.NONE;
 
       switch ( m_DragPoint.DragType )
       {
@@ -1008,11 +1037,15 @@ namespace AssetStudio.Assets
             newX = X;
             newHeight = m_DraggingComponent.Y + m_DraggingComponent.Height - Y;
             newY = Y;
+
+            anchorBitsToIgnore = AnchorStyles.LEFT | AnchorStyles.TOP;
           }
           else if ( m_DragPoint.DragEdge == DragPoint.Edge.BOTTOM_RIGHT )
           {
             newWidth = X - m_DraggingComponent.X;
             newHeight = Y - m_DraggingComponent.Y;
+
+            anchorBitsToIgnore = AnchorStyles.BOTTOM | AnchorStyles.RIGHT;
           }
           break;
         case DragPoint.Type.DIAGONAL_UR_LL:
@@ -1021,12 +1054,16 @@ namespace AssetStudio.Assets
             newWidth = m_DraggingComponent.X + m_DraggingComponent.Width - X;
             newX = X;
             newHeight = Y - m_DraggingComponent.Y;
+
+            anchorBitsToIgnore = AnchorStyles.LEFT | AnchorStyles.BOTTOM;
           }
           else if ( m_DragPoint.DragEdge == DragPoint.Edge.TOP_RIGHT )
           {
             newWidth = X - m_DraggingComponent.X;
             newHeight = m_DraggingComponent.Y + m_DraggingComponent.Height - Y;
             newY = Y;
+
+            anchorBitsToIgnore = AnchorStyles.RIGHT | AnchorStyles.TOP;
           }
           break;
         case DragPoint.Type.LEFT_RIGHT:
@@ -1034,10 +1071,32 @@ namespace AssetStudio.Assets
           {
             newWidth = m_DraggingComponent.X + m_DraggingComponent.Width - X;
             newX = X;
+            anchorBitsToIgnore = AnchorStyles.LEFT;
           }
           else if ( m_DragPoint.DragEdge == DragPoint.Edge.RIGHT )
           {
             newWidth = X - m_DraggingComponent.X + 1;
+            anchorBitsToIgnore = AnchorStyles.RIGHT;
+          }
+          else if ( m_DragPoint.DragEdge == DragPoint.Edge.INNER )
+          {
+            int x = X - m_DraggingComponent.X;
+            if ( m_DraggingComponent is DecentForms.SplitterPanel )
+            {
+              var panel = (DecentForms.SplitterPanel)m_DraggingComponent;
+              {
+                panel.SetSplitterOffset( x );
+                Invalidate();
+              }
+              /*
+              else
+              {
+                newWidth = m_DraggingComponent.Width - x;
+                newX = X;
+                anchorBitsToIgnore = AnchorStyles.RIGHT;
+              }*/
+              return;
+            }
           }
           break;
         case DragPoint.Type.UP_DOWN:
@@ -1045,10 +1104,12 @@ namespace AssetStudio.Assets
           {
             newHeight = m_DraggingComponent.Y + m_DraggingComponent.Height - Y;
             newY = Y;
+            anchorBitsToIgnore = AnchorStyles.TOP;
           }
           else if ( m_DragPoint.DragEdge == DragPoint.Edge.BOTTOM )
           {
             newHeight = Y - m_DraggingComponent.Y + 1;
+            anchorBitsToIgnore = AnchorStyles.BOTTOM;
           }
           break;
       }
@@ -1061,10 +1122,14 @@ namespace AssetStudio.Assets
         int     deltaX = newX - m_DraggingComponent.X;
         int     deltaY = newY - m_DraggingComponent.Y;
 
+        m_DraggingComponent.SuspendLayout();
         m_DraggingComponent.X       = newX;
         m_DraggingComponent.Y       = newY;
         m_DraggingComponent.Width   = newWidth;
         m_DraggingComponent.Height  = newHeight;
+
+        m_DraggingComponent.UpdateAnchorOffsets();
+        m_DraggingComponent.ResumeLayout();
 
         if ( m_DragPoint.DragType == DragPoint.Type.MOVE )
         {
@@ -1082,19 +1147,48 @@ namespace AssetStudio.Assets
         if ( m_DraggingComponent == ( (Assets.GUIElement)Project.m_CurrentItem ).Component )
         {
           // adjust properties
-
           AssetProps.GUIComponentProps props = (AssetProps.GUIComponentProps)Project.m_CurrentProps;
-
-          props.m_Bag["X"] = m_DraggingComponent.X;
-          props.m_Bag["Y"] = m_DraggingComponent.Y;
-          props.m_Bag["Width"] = m_DraggingComponent.Width;
-          props.m_Bag["Height"] = m_DraggingComponent.Height;
-          props.propertyGrid.Refresh();
+          props.RefreshProperties( Project.m_CurrentItem );
           Modified = true;
         }
         Invalidate();
       }
     }
+
+
+
+    public override void OnSetCursor( int x, int y )
+    {
+      if ( m_Dragging )
+      {
+        return;
+      }
+      var point = DetermineDragPoint( x, y, out var dragElement );
+      if ( point == null )
+      {
+        Component.RaiseControlEvent( ControlEvent.EventType.SET_CURSOR, x, y );
+        return;
+      }
+      switch ( point.DragType )
+      {
+        case DragPoint.Type.MOVE:
+          Cursor = System.Windows.Forms.Cursors.SizeAll;
+          break;
+        case DragPoint.Type.DIAGONAL_UL_LR:
+          Cursor = System.Windows.Forms.Cursors.SizeNWSE;
+          break;
+        case DragPoint.Type.DIAGONAL_UR_LL:
+          Cursor = System.Windows.Forms.Cursors.SizeNESW;
+          break;
+        case DragPoint.Type.LEFT_RIGHT:
+          Cursor = System.Windows.Forms.Cursors.SizeWE;
+          break;
+        case DragPoint.Type.UP_DOWN:
+          Cursor = System.Windows.Forms.Cursors.SizeNS;
+          break;
+      }
+    }
+
 
 
 
@@ -1110,11 +1204,12 @@ namespace AssetStudio.Assets
         if ( m_ButtonReleased )
         {
           GUIElement topElement = TopParentElement();
-          GUI.Component componentClicked = TopParentComponent();
+          var componentClicked = TopParentComponent();
           if ( componentClicked != null )
           {
             // start drag?
-            if ( HandleStartDrag( X, Y ) )
+            var point = DetermineDragPoint( X, Y, out var dragElement );
+            if ( HandleStartDrag( point, dragElement ) )
             {
               return;
             }
@@ -1125,34 +1220,37 @@ namespace AssetStudio.Assets
             {
               GUIElement    element = Project.FindGUIElementByComponent( componentClicked );
 
-              HandleLeftClickOnElement( element, componentClicked, X - componentClicked.X, Y - componentClicked.Y );
+              bool handled = HandleLeftClickOnElement( element, componentClicked, X - componentClicked.X, Y - componentClicked.Y );
 
               if ( componentClicked != ( (Assets.GUIElement)Project.m_CurrentItem ).Component )
               {
                 Project.ProjectForm.SelectItem( element );
               }
 
-              if ( ( System.Windows.Forms.Control.ModifierKeys & System.Windows.Forms.Keys.Control ) == System.Windows.Forms.Keys.Control )
+              if ( !handled )
               {
-                if ( Project.AssetTree.SelectedNodes.Contains( element.m_Node ) )
+                if ( ( System.Windows.Forms.Control.ModifierKeys & System.Windows.Forms.Keys.Control ) == System.Windows.Forms.Keys.Control )
                 {
-                  Project.AssetTree.UnselectNode( element.m_Node );
-                  m_SelectedElements.Remove( element );
+                  if ( Project.AssetTree.SelectedNodes.Contains( element.m_Node ) )
+                  {
+                    Project.AssetTree.UnselectNode( element.m_Node );
+                    m_SelectedElements.Remove( element );
+                  }
+                  else
+                  {
+                    Project.AssetTree.SelectNode( element.m_Node, true );
+                    m_SelectedElements.Add( element );
+                  }
                 }
-                else
+                else if ( element != null )
                 {
-                  Project.AssetTree.SelectNode( element.m_Node, true );
+                  // replace selection
+                  Project.AssetTree.SelectNode( element.m_Node );
+                  Project.AssetTree.SelectedNode = element.m_Node;
+
+                  m_SelectedElements.Clear();
                   m_SelectedElements.Add( element );
                 }
-              }
-              else if ( element != null )
-              {
-                // replace selection
-                Project.AssetTree.SelectNode( element.m_Node );
-                Project.AssetTree.SelectedNode = element.m_Node;
-
-                m_SelectedElements.Clear();
-                m_SelectedElements.Add( element );
               }
               Invalidate();
             }
@@ -1173,10 +1271,7 @@ namespace AssetStudio.Assets
         m_ButtonReleased = true;
         if ( m_Dragging )
         {
-          m_Dragging          = false;
-          m_DraggingComponent = null;
-          m_DragPoint         = null;
-          m_DragHelpLines.Clear();
+          OnDragRelease( X, Y );
         }
       }
 
@@ -1188,7 +1283,7 @@ namespace AssetStudio.Assets
 
           // context menu?
           GUIElement topElement = TopParentElement();
-          GUI.Component componentClicked = TopParentComponent();
+          var componentClicked = TopParentComponent();
           if ( componentClicked != null )
           {
             componentClicked = componentClicked.ComponentAt( X - componentClicked.X, Y - componentClicked.Y );
@@ -1210,26 +1305,81 @@ namespace AssetStudio.Assets
 
 
 
-    private void HandleLeftClickOnElement( GUIElement element, Component component, int x, int y )
+    private void OnDragRelease( int x, int y )
     {
-      switch ( element.ComponentClass.ToUpper() )
+      GUIElement topElement = TopParentElement();
+      var componentClicked = TopParentComponent();
+      if ( componentClicked != null )
       {
-        case "TABCONTROL":
+        m_DraggingComponent.Visible = false;
+        var componentAt = componentClicked.ComponentAt( x - componentClicked.X, y - componentClicked.Y );
+        m_DraggingComponent.Visible = true;
+        if ( ( componentAt != null )
+        &&   ( componentAt != m_DraggingComponent )
+        &&   ( componentAt != m_DraggingComponent.Parent )
+        &&   ( !componentAt.IsAncestor( m_DraggingComponent ) )
+        &&   ( !componentAt.HasAttribute<DecentForms.ControlNonParentAttribute>() )
+        &&   ( !m_DraggingComponent.HasAttribute<DecentForms.ControlCannotChangeParent>() ) )
+        {
+          var parent = m_DraggingComponent.Parent;
+          if ( parent != null )
           {
-            var tab = element.Component as GUI.Components.GUITabControl;
+            // detach
+            var location = m_DraggingComponent.Location;
 
-            for ( int i = 0; i < tab.Tabs.Count; ++i )
+            parent.Controls.Remove( m_DraggingComponent );
+            m_DraggingComponent.Parent = null;
+
+            var parentElement = Project.FindGUIElementByComponent( parent );
+            var draggedElement = Project.FindGUIElementByComponent( m_DraggingComponent );
+            parentElement.m_Node.Nodes.Remove( draggedElement.m_Node );
+
+            // attach
+            var newParentElement = Project.FindGUIElementByComponent( componentAt );
+            componentAt.Controls.Add( m_DraggingComponent );
+            m_DraggingComponent.Parent = componentAt;
+            newParentElement.m_Node.Nodes.Add( draggedElement.m_Node );
+
+            componentAt.ScreenToClient( ref location.X, ref location.Y );
+            m_DraggingComponent.X = location.X;
+            m_DraggingComponent.Y = location.Y;
+
+            Invalidate();
+          }
+        }
+      }
+      m_Dragging          = false;
+      m_DraggingComponent = null;
+      m_DragPoint         = null;
+      m_DragHelpLines.Clear();
+    }
+
+
+
+    private bool HandleLeftClickOnElement( GUIElement element, DecentForms.Control component, int x, int y )
+    {
+      if ( element != null )
+      {
+        switch ( element.ComponentClass.ToUpper() )
+        {
+          case "TABCONTROL":
             {
-              if ( tab.GetTabButtonRect( i ).Contains( x, y ) )
+              var tab = element.Component as TabControl;
+
+              for ( int i = 0; i < tab.Tabs.Count; ++i )
               {
-                tab.SelectedTabIndex = i;
-                Invalidate();
-                break;
+                if ( tab.GetTabButtonRect( i ).Contains( x, y ) )
+                {
+                  tab.SelectedTabIndex = i;
+                  Invalidate();
+                  return true;
+                }
               }
             }
-          }
-          break;
+            break;
+        }
       }
+      return false;
     }
 
 
@@ -1237,15 +1387,14 @@ namespace AssetStudio.Assets
     private void HandleRightClickOnElement( GUIElement element, int x, int y )
     {
       _ContextMenuElement = element;
-      var contextMenu = new ContextMenuStrip();
+      var contextMenu = new System.Windows.Forms.ContextMenuStrip();
 
       switch ( element.ComponentClass.ToUpper() )
       {
         case "TABCONTROL":
           {
-            var tab = element.Component as GUI.Components.GUITabControl;
+            var tab = element.Component as DecentForms.TabControl;
             contextMenu.Items.Add( "Add Tab", null, OnAddTab );
-
             if ( tab.SelectedTabIndex != -1 )
             {
               contextMenu.Items.Add( "Delete Tab", null, OnDeleteTab );
@@ -1255,7 +1404,7 @@ namespace AssetStudio.Assets
       }
       if ( contextMenu.Items.Count > 0 )
       {
-        contextMenu.Items.Add( new ToolStripSeparator() );
+        contextMenu.Items.Add( new System.Windows.Forms.ToolStripSeparator() );
       }
       contextMenu.Items.Add( "Delete", null, OnDeleteComponent );
 
@@ -1267,13 +1416,15 @@ namespace AssetStudio.Assets
     private void OnDeleteTab( object sender, EventArgs e )
     {
       var element = _ContextMenuElement as GUIElement;
-      var tab = element.Component as GUI.Components.GUITabControl;
+      var tab = element.Component as DecentForms.TabControl;
       var tabElement = element.Childs[tab.SelectedTabIndex];
 
-      tab.RemoveTab( tab.SelectedTabIndex );
-
-      element.Childs.Remove( tabElement );
+      var parentNode = element.m_Node;
       element.m_Node.Nodes[tab.SelectedTabIndex].Remove();
+      tab.RemoveTab( tab.SelectedTabIndex );
+      element.Childs.Remove( tabElement );
+
+      Project.AssetTree.SelectNode( parentNode, false );
       Invalidate();
     }
 
@@ -1282,18 +1433,18 @@ namespace AssetStudio.Assets
     private void OnAddTab( object sender, EventArgs e )
     {
       var element = _ContextMenuElement as GUIElement;
-      var tab = element.Component as GUI.Components.GUITabControl;
+      var tab = element.Component as DecentForms.TabControl;
 
       tab.AddTab( "New Tab" );
       Invalidate();
 
       var tabElement = new GUIElement();
       tabElement.Component      = tab.Tabs[tab.Tabs.Count - 1];
-      tabElement.ComponentClass = "Screen";
+      tabElement.ComponentClass = "TabPage";
       element.AddChild( tabElement );
       tabElement.Project = element.Project;
 
-      var tabNode = new TreeNode( tab.Tabs[tab.Tabs.Count - 1].Name );
+      var tabNode = new System.Windows.Forms.TreeNode( tab.Tabs[tab.Tabs.Count - 1].Name );
       tabNode.Tag = tabElement;
       tabElement.m_Node = tabNode;  
       element.m_Node.Nodes.Add( tabNode );
@@ -1303,6 +1454,7 @@ namespace AssetStudio.Assets
 
     private void OnDeleteComponent( object sender, EventArgs e )
     {
+      Project.MainForm.DeleteItemByNode( _ContextMenuElement.m_Node );
     }
 
 
@@ -1333,7 +1485,7 @@ namespace AssetStudio.Assets
       }
       GUIElement element = (GUIElement)NewChild;
       AddChild( element );
-      Component.AddChild( element.Component );
+      Component.Controls.Add( element.Component );
     }
 
 
@@ -1349,23 +1501,23 @@ namespace AssetStudio.Assets
 
       GUIElement.m_SelectedElements.Remove( element );
       Childs.Remove( element );
-      Component.RemoveChild( element.Component );
+      Component.Controls.Remove( element.Component );
     }
 
 
 
     public override bool LoadResource( Xtreme.XMRenderer Renderer )
     {
-      if ( Component is GUI.Components.GUIScreen )
+      if ( Component is DecentForms.Screen )
       {
-        GUI.Components.GUIScreen screen = (GUI.Components.GUIScreen)Component;
+        var screen = (DecentForms.Screen)Component;
 
         if ( screen.ImageName.Length > 0 )
         {
           Assets.Image  img = (Assets.Image)Project.FindAsset(AssetType.IMAGE, screen.ImageName );
           if ( img != null )
           {
-            screen.Image = img.Texture;
+            screen.Image = new ImageX( new Xtreme.XMTextureSection( img.Texture, 0, 0, img.Texture.ImageSourceWidth, img.Texture.ImageSourceHeight, 0 ) );
           }
         }
       }
@@ -1382,26 +1534,67 @@ namespace AssetStudio.Assets
 
 
 
-    private List<DragPoint> BuildDragPointList( GUI.Component Component )
+    private List<DragPoint> BuildDragPointList( DecentForms.Control Component )
     {
       List<DragPoint> dragPoints = new List<DragPoint>();
 
-      if ( Component.Parent is GUITabControl )
+      if ( Component is DecentForms.SplitterPanel )
       {
-        return dragPoints;
+        var panel = (DecentForms.SplitterPanel)Component;
+
+        var rect = panel.GetSplitterRect();
+        rect.Offset( Component.Location.X, Component.Location.Y );
+
+        var dp = new DragPoint( rect.X, rect.Y, DragPoint.Type.LEFT_RIGHT, DragPoint.Edge.INNER );
+        dp.DragOffsetLeft = 0;
+        dp.DragOffsetTop = 0;
+        dp.DragOffsetRight = rect.Width - 1;
+        dp.DragOffsetBottom = rect.Height - 1;
+        dp.SnapCoords = false;
+        dragPoints.Add( dp );
       }
 
-      dragPoints.Add( new DragPoint( Component.Location.X, Component.Location.Y, DragPoint.Type.DIAGONAL_UL_LR, DragPoint.Edge.TOP_LEFT ) );
-      dragPoints.Add( new DragPoint( Component.Location.X + Component.Width / 2, Component.Location.Y, DragPoint.Type.UP_DOWN, DragPoint.Edge.TOP ) );
-      dragPoints.Add( new DragPoint( Component.Location.X + Component.Width - 1, Component.Location.Y, DragPoint.Type.DIAGONAL_UR_LL, DragPoint.Edge.TOP_RIGHT ) );
-      dragPoints.Add( new DragPoint( Component.Location.X, Component.Location.Y + Component.Height / 2, DragPoint.Type.LEFT_RIGHT, DragPoint.Edge.LEFT ) );
-      dragPoints.Add( new DragPoint( Component.Location.X + Component.Width - 1, Component.Location.Y + Component.Height / 2, DragPoint.Type.LEFT_RIGHT, DragPoint.Edge.RIGHT ) );
-      dragPoints.Add( new DragPoint( Component.Location.X, Component.Location.Y + Component.Height - 1, DragPoint.Type.DIAGONAL_UR_LL, DragPoint.Edge.BOTTOM_LEFT ) );
-      dragPoints.Add( new DragPoint( Component.Location.X + Component.Width / 2, Component.Location.Y + Component.Height - 1, DragPoint.Type.UP_DOWN, DragPoint.Edge.BOTTOM ) );
-      dragPoints.Add( new DragPoint( Component.Location.X + Component.Width - 1, Component.Location.Y + Component.Height - 1, DragPoint.Type.DIAGONAL_UL_LR, DragPoint.Edge.BOTTOM_RIGHT ) );
-
-      dragPoints.Add( new DragPoint( Component.Location.X + Component.Width / 2, Component.Location.Y + Component.Height / 2, DragPoint.Type.MOVE, DragPoint.Edge.CENTER ) );
-
+      if ( !Component.HasAttribute<DecentForms.ControlNonSizeableAttribute>() )
+      {
+        if ( ( Component.Dock != DockStyle.TOP )
+        &&   ( Component.Dock != DockStyle.LEFT )
+        &&   ( Component.Dock != DockStyle.RIGHT ) )
+        {
+          dragPoints.Add( new DragPoint( Component.Location.X + Component.Width / 2, Component.Location.Y, DragPoint.Type.UP_DOWN, DragPoint.Edge.TOP ) );
+        }
+        if ( ( Component.Dock != DockStyle.LEFT )
+        &&   ( Component.Dock != DockStyle.TOP )
+        &&   ( Component.Dock != DockStyle.BOTTOM ) )
+        {
+          dragPoints.Add( new DragPoint( Component.Location.X, Component.Location.Y + Component.Height / 2, DragPoint.Type.LEFT_RIGHT, DragPoint.Edge.LEFT ) );
+        }
+        if ( ( Component.Dock != DockStyle.RIGHT )
+        &&   ( Component.Dock != DockStyle.TOP )
+        &&   ( Component.Dock != DockStyle.BOTTOM ) )
+        {
+          dragPoints.Add( new DragPoint( Component.Location.X + Component.Width - 1, Component.Location.Y + Component.Height / 2, DragPoint.Type.LEFT_RIGHT, DragPoint.Edge.RIGHT ) );
+        }
+        if ( ( Component.Dock != DockStyle.BOTTOM )
+        &&   ( Component.Dock != DockStyle.LEFT )
+        &&   ( Component.Dock != DockStyle.RIGHT ) )
+        {
+          dragPoints.Add( new DragPoint( Component.Location.X + Component.Width / 2, Component.Location.Y + Component.Height - 1, DragPoint.Type.UP_DOWN, DragPoint.Edge.BOTTOM ) );
+        }
+      }
+      if ( Component.Dock == DockStyle.NONE )
+      {
+        if ( !Component.HasAttribute<DecentForms.ControlNonMovableAttribute>() )
+        {
+          dragPoints.Add( new DragPoint( Component.Location.X + Component.Width / 2, Component.Location.Y + Component.Height / 2, DragPoint.Type.MOVE, DragPoint.Edge.CENTER ) );
+        }
+        if ( !Component.HasAttribute<DecentForms.ControlNonSizeableAttribute>() )
+        {
+          dragPoints.Add( new DragPoint( Component.Location.X, Component.Location.Y, DragPoint.Type.DIAGONAL_UL_LR, DragPoint.Edge.TOP_LEFT ) );
+          dragPoints.Add( new DragPoint( Component.Location.X + Component.Width - 1, Component.Location.Y, DragPoint.Type.DIAGONAL_UR_LL, DragPoint.Edge.TOP_RIGHT ) );
+          dragPoints.Add( new DragPoint( Component.Location.X, Component.Location.Y + Component.Height - 1, DragPoint.Type.DIAGONAL_UR_LL, DragPoint.Edge.BOTTOM_LEFT ) );
+          dragPoints.Add( new DragPoint( Component.Location.X + Component.Width - 1, Component.Location.Y + Component.Height - 1, DragPoint.Type.DIAGONAL_UL_LR, DragPoint.Edge.BOTTOM_RIGHT ) );
+        }
+      }
       return dragPoints;
     }
 
@@ -1418,7 +1611,7 @@ namespace AssetStudio.Assets
 
       foreach ( GUIElement element in m_SelectedElements )
       {
-        sortedItems.Add( element.Component.ScreenLocation.X, element );
+        sortedItems.Add( element.Component.Location.X, element );
       }
       int   minx = sortedItems.FirstKey;
       int   maxx = sortedItems.LastKey;
@@ -1427,9 +1620,9 @@ namespace AssetStudio.Assets
       foreach ( KeyValuePair<int,GUIElement> gui in sortedItems )
       {
         int     X = minx + (int)( ( ( maxx - minx ) * elementIndex ) / ( sortedItems.Count - 1 ) );
-        int     Y = gui.Value.Component.ScreenLocation.Y;
+        int     Y = gui.Value.Component.Location.Y;
 
-        GUI.Component parent = gui.Value.Component.Parent;
+        var parent = gui.Value.Component.Parent;
         if ( parent != null )
         {
           parent.ScreenToClient( ref X, ref Y );
@@ -1444,8 +1637,7 @@ namespace AssetStudio.Assets
             // adjust properties
             AssetProps.GUIComponentProps props = (AssetProps.GUIComponentProps)Project.m_CurrentProps;
 
-            props.m_Bag["X"] = gui.Value.Component.X;
-            props.propertyGrid.Refresh();
+            props.RefreshProperties( Project.m_CurrentItem );
           }
         }
         ++elementIndex;
@@ -1466,21 +1658,21 @@ namespace AssetStudio.Assets
 
       int minX = 1000000;
       int maxX = -1000000;
-      GUI.Component leftMostComponent = new AssetStudio.GUI.Component();
+      var leftMostComponent = new DecentForms.Control( Project.GUIManager );
 
       foreach ( GUIElement element in m_SelectedElements )
       {
-        if ( element.Component.ScreenLocation.X < minX )
+        if ( element.Component.Location.X < minX )
         {
-          minX = element.Component.ScreenLocation.X;
+          minX = element.Component.Location.X;
           leftMostComponent = element.Component;
         }
-        if ( element.Component.ScreenLocation.X + element.Component.Width > maxX )
+        if ( element.Component.Location.X + element.Component.Width > maxX )
         {
-          maxX = element.Component.ScreenLocation.X + element.Component.Width;
+          maxX = element.Component.Location.X + element.Component.Width;
         }
       }
-      int dx = ( m_SelectedElements[0].Parent.Component.ClientRect.Width - ( maxX - minX ) ) / 2 - leftMostComponent.ScreenLocation.X;
+      int dx = ( m_SelectedElements[0].Parent.Component.ClientRectangle.Width - ( maxX - minX ) ) / 2 - leftMostComponent.Location.X;
 
       foreach ( GUIElement element in m_SelectedElements )
       {
@@ -1490,8 +1682,7 @@ namespace AssetStudio.Assets
           // adjust properties
           AssetProps.GUIComponentProps props = (AssetProps.GUIComponentProps)Project.m_CurrentProps;
 
-          props.m_Bag["X"] = element.Component.X;
-          props.propertyGrid.Refresh();
+          props.RefreshProperties( Project.m_CurrentItem );
         }
       }
       Invalidate();
@@ -1510,21 +1701,21 @@ namespace AssetStudio.Assets
 
       int minY = 1000000;
       int maxY = -1000000;
-      GUI.Component topMostComponent = new AssetStudio.GUI.Component();
+     var topMostComponent = new DecentForms.Control( Project.GUIManager );
 
       foreach ( GUIElement element in m_SelectedElements )
       {
-        if ( element.Component.ScreenLocation.Y < minY )
+        if ( element.Component.Location.Y < minY )
         {
-          minY = element.Component.ScreenLocation.Y;
+          minY = element.Component.Location.Y;
           topMostComponent = element.Component;
         }
-        if ( element.Component.ScreenLocation.Y + element.Component.Height > maxY )
+        if ( element.Component.Location.Y + element.Component.Height > maxY )
         {
-          maxY = element.Component.ScreenLocation.Y + element.Component.Height;
+          maxY = element.Component.Location.Y + element.Component.Height;
         }
       }
-      int dy = ( m_SelectedElements[0].Parent.Component.ClientRect.Height - ( maxY - minY ) ) / 2 - topMostComponent.ScreenLocation.Y;
+      int dy = ( m_SelectedElements[0].Parent.Component.ClientRectangle.Height - ( maxY - minY ) ) / 2 - topMostComponent.Location.Y;
 
       foreach ( GUIElement element in m_SelectedElements )
       {
@@ -1534,8 +1725,7 @@ namespace AssetStudio.Assets
           // adjust properties
           AssetProps.GUIComponentProps props = (AssetProps.GUIComponentProps)Project.m_CurrentProps;
 
-          props.m_Bag["Y"] = element.Component.Y;
-          props.propertyGrid.Refresh();
+          props.RefreshProperties( Project.m_CurrentItem );
         }
       }
       Invalidate();
@@ -1567,14 +1757,14 @@ namespace AssetStudio.Assets
     {
       if ( Component != null )
       {
-        Component.OnProjectLoadComplete( Project );
+        //Component.OnProjectLoadComplete( Project );
 
         if ( Component.FontName.Length != 0 )
         {
           var projectFont = ( (Assets.Font)Project.FindAsset( AssetType.FONT, Component.FontName ) );
           if ( projectFont != null )
           {
-            Component.Font = projectFont.XFont;
+            Component.Font = new DecentForms.FontX( projectFont.XFont );
           }
         }
       }
@@ -1582,7 +1772,7 @@ namespace AssetStudio.Assets
 
       string captionFromDB = "";
 
-      Assets.Textbase textAsset = (Assets.Textbase)Project.FindAsset( AssetType.TEXT_BASE, Project.GUIManager.DatabaseAsset );
+      Assets.AssetTextbase textAsset = (Assets.AssetTextbase)Project.FindAsset( AssetType.TEXT_BASE, Project.GUIManager.DatabaseAsset );
       if ( textAsset != null )
       {
         GR.Text.Textbase.Table table = textAsset.m_Textbase.FindTable( Project.GUIManager.DatabaseTable );
@@ -1593,9 +1783,9 @@ namespace AssetStudio.Assets
       }
       if ( Component != null )
       {
-        if ( ( Component.Flags & GUI.GUIConstants.ComponentFlagType.CAPTION_FROM_DBASE ) != 0 )
+        if ( ( Component.Flags & DecentForms.ComponentFlagType.CAPTION_FROM_DBASE ) != 0 )
         {
-          Component.Caption = captionFromDB;
+          Component.Text = captionFromDB;
           m_Node.Text = captionFromDB;
         }
         else if ( Component.Name != "" )
@@ -1604,7 +1794,7 @@ namespace AssetStudio.Assets
         }
         else
         {
-          m_Node.Text = Component.ID.ToString() + ":" + Component.Caption;
+          m_Node.Text = Component.ID.ToString() + ":" + Component.Text;
         }
 
         for ( int i = 0; i < Component.TextureSectionNames.Length; ++i )
@@ -1612,28 +1802,64 @@ namespace AssetStudio.Assets
           ImageSection  section = Project.FindAsset( AssetType.IMAGE_SECTION, Component.TextureSectionNames[i] ) as ImageSection;
           if ( section != null )
           {
-            Component.TextureSection[i] = section.Section;
+            Component.TextureSection[i] = new DecentForms.ImageX( section.Section );
           }
         }
-        foreach ( GUI.GUIConstants.CustomTextureSections customSection in Component.CustomTextureSectionName.Keys )
+        foreach ( DecentForms.CustomTextureSections customSection in System.Enum.GetValues( typeof( DecentForms.CustomTextureSections ) ) )
         {
-          ImageSection section = Project.FindAsset( AssetType.IMAGE_SECTION, Component.CustomTextureSectionName[customSection] ) as ImageSection;
-          if ( section != null )
+          var sectionName = Component.CustomTextureSectionName( customSection );
+          if ( sectionName != null )
           {
-            Component.CustomTextureSection[customSection] = section.Section;
+            ImageSection section = Project.FindAsset( AssetType.IMAGE_SECTION, sectionName ) as ImageSection;
+            if ( section != null )
+            {
+              Component.SetCustomTextureSection( customSection, new DecentForms.ImageX( section.Section ) );
+            }
           }
         }
-        if ( Component is GUI.Components.GUIImage )
+        if ( Component is DecentForms.ImagePanel )
         {
-          GUI.Components.GUIImage image = (GUI.Components.GUIImage)Component;
+          var image = (DecentForms.ImagePanel)Component;
 
           ImageSection section = Project.FindAsset( AssetType.IMAGE_SECTION, image.ImageName ) as ImageSection;
           if ( section != null )
           {
-            image.ImageSection = section.Section;
+            image.Image = new ImageX( section.Section );
           }
         }
+        if ( Component is DecentForms.SplitterPanel )
+        {
+          if ( Component.Controls.Count == 4 )
+          {
+            var panel = (DecentForms.SplitterPanel)Component;
+            panel.Panel1 = (DecentForms.SplitterPanelPane)Component.Controls[2];
+            panel.Panel2 = (DecentForms.SplitterPanelPane)Component.Controls[3];
 
+            Project.ProjectForm.DeleteItemFromNode( Childs[0].m_Node );
+            Project.ProjectForm.DeleteItemFromNode( Childs[0].m_Node );
+            //Component.Controls.RemoveAt( 0 );
+            //Component.Controls.RemoveAt( 0 );
+          }
+          /*
+          var guiElement = (Assets.GUIElement)AItem;
+          if ( guiElement.Component is DecentForms.SplitterPanelPane )
+          {
+            var parent = (DecentForms.SplitterPanel)guiElement.Component.Parent;
+
+            if ( guiElement.Component.Name == "Panel 1" )
+            {
+              parent.Controls.Remove( parent.Panel1 );
+              parent.Panel1 = (DecentForms.SplitterPanelPane)guiElement.Component;
+              parent.Controls.Insert( 0, parent.Panel1 );
+            }
+            else if ( guiElement.Component.Name == "Panel 2" )
+            {
+              parent.Controls.Remove( parent.Panel2 );
+              parent.Panel2 = (DecentForms.SplitterPanelPane)guiElement.Component;
+              parent.Controls.Add( parent.Panel2 );
+            }
+          }*/
+        }
         Component.RecalcClientRect();
       }
     }

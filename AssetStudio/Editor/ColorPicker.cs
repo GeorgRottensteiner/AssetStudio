@@ -168,7 +168,6 @@ namespace AssetStudio.Editor
       DrawColorWheel();
       _CachedColorBox = pictureColorWheel.DisplayPage.GetImage( 0, 0, 256, 256 );
       DrawColorBox();
-      RedrawPage();
 
       _DoNotUpdate = true;
       editR.Value = (int)( ( _ChosenWorkColor & 0xff0000 ) >> 16 );
@@ -188,6 +187,10 @@ namespace AssetStudio.Editor
       editLuminance.Value   = lum;
       editColorHex.Text = _ChosenWorkColor.ToString( "X8" );
       editAlpha.Value = (int)( ( _ChosenWorkColor & 0xff000000 ) >> 24 );
+
+      _SelectedBoxPos.X = x;
+      _SelectedBoxPos.Y = lum;
+      RedrawPage();
 
       btnOrigColor.BackColor = System.Drawing.Color.FromArgb( (int)_StartColor );
       btnCurrentColor.BackColor = System.Drawing.Color.FromArgb( (int)_ChosenWorkColor );

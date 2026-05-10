@@ -1,29 +1,46 @@
-﻿using System;
+﻿using AssetStudio.AssetProps;
+using AssetStudio.PropertyGrid;
+using System;
 using System.Collections.Generic;
-using System.Text;
 using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Windows.Controls.Primitives;
 using System.Windows.Forms;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.Header;
 
 namespace AssetStudio.Editor
 {
-  public class UIBrowseGenericListEditor : System.Drawing.Design.UITypeEditor
+  public class UIBrowseGenericListEditor : PropertyEditorBase
   {
-    private System.Windows.Forms.Design.IWindowsFormsEditorService  edSvc = null;
-
-
-
-    public override System.Drawing.Design.UITypeEditorEditStyle GetEditStyle( ITypeDescriptorContext context )
+    /*
+    public class FocusableToolStripControlHost : ToolStripControlHost
     {
-      if ( context != null )
+      public FocusableToolStripControlHost( Control c ) : base( c )
       {
-        return System.Drawing.Design.UITypeEditorEditStyle.DropDown;
+        c.MouseDown += ( s, e ) =>
+        {
+          if ( !c.Focused )
+            c.Focus();
+        };
       }
-      return System.Drawing.Design.UITypeEditorEditStyle.None;
     }
 
+    private volatile ToolStripDropDown              _popupControl = null;
+    */
+
+    private volatile PopupWindowHelper             _popupControl = null;
+
+    protected AssetPropsContext                   _context = null;
+
+    private System.Windows.Forms.Design.IWindowsFormsEditorService  edSvc = null;
+
+    private int                                   _selectedIndex = -1;        
 
 
-    protected virtual void AddItemsToList( AssetProject project, Assets.Item currentItem, ref ListBox list )
+
+    protected virtual void AddItemsToList( AssetProject project, Assets.Item currentItem, ListBox list )
     {
 
     }
@@ -37,56 +54,231 @@ namespace AssetStudio.Editor
 
 
 
-    protected virtual object OnItemSelected( System.Windows.Forms.ListBox ItemList, ITypeDescriptorContext context, IServiceProvider provider, object value )
+    protected virtual object OnItemSelected( AssetProject project, Assets.Item editedObject, ListBox itemList, object value )
     {
-      if ( ItemList.SelectedItem != null )
+      if ( ( _popupControl != null )
+      &&   ( itemList.SelectedIndex != -1 ) )
       {
-        return ItemList.SelectedItem;
+        return itemList.SelectedItem;
       }
       return value;
     }
 
 
 
-    [RefreshProperties( RefreshProperties.All )]
-    public override object EditValue( ITypeDescriptorContext context, IServiceProvider provider, object value )
-    {
-      if ( context == null || provider == null || context.Instance == null )
-      {
-        return base.EditValue( provider, value );
-      }
-
-      ListBox     ItemList = new ListBox();
-
-      AssetProject  project = (AssetProject)( ( (Flobbster.Windows.Forms.PropertyTable)context.Instance ).UserData );
-
-      AddItemsToList( project, (Assets.Item)( (Flobbster.Windows.Forms.PropertyTable)context.Instance ).EditingObject, ref ItemList );
-
-      edSvc = (System.Windows.Forms.Design.IWindowsFormsEditorService)provider.GetService( typeof( System.Windows.Forms.Design.IWindowsFormsEditorService ) );
-      if ( edSvc != null )
-      {
-        PreselectItem( ItemList, value );
-        ItemList.SelectedIndexChanged += new EventHandler( ItemList_SelectedIndexChanged );
-        ItemList.MouseClick += new MouseEventHandler( ItemList_MouseClick );
-        ItemList.Tag = edSvc;
-        edSvc.DropDownControl( ItemList );
-      }
-      return OnItemSelected( ItemList, context, provider, value );
-    }
-
-
-
-    protected virtual void ItemList_MouseClick( object sender, MouseEventArgs e )
-    {
-      
-    }
-
-
-
     protected virtual void ItemList_SelectedIndexChanged( object sender, EventArgs e )
     {
-      edSvc.CloseDropDown();
+      _selectedIndex = -1;
+      if ( _popupControl != null )
+      {
+        var list = (ListBox)sender;
+
+        _selectedIndex = list.SelectedIndex;
+
+        _context.Property.Value = (string)list.SelectedItem;
+        _context.PropsDialog.OnChangeValue( _context, (string)list.SelectedItem );
+        ClosePopup();
+        return;
+      }
+      edSvc?.CloseDropDown();
     }
+
+
+
+    // This static method is required because legacy OSes do not support
+    // SetWindowLongPtr
+    public static IntPtr SetWindowLongPtr( HandleRef hWnd, int nIndex, IntPtr dwNewLong )
+    {
+      if ( IntPtr.Size == 8 )
+        return SetWindowLongPtr64( hWnd, nIndex, dwNewLong );
+      else
+        return new IntPtr( SetWindowLong32( hWnd, nIndex, dwNewLong.ToInt32() ) );
+    }
+
+    [DllImport( "user32.dll", EntryPoint = "SetWindowLong" )]
+    private static extern int SetWindowLong32( HandleRef hWnd, int nIndex, int dwNewLong );
+
+    [DllImport( "user32.dll", EntryPoint = "SetWindowLongPtr" )]
+    private static extern IntPtr SetWindowLongPtr64( HandleRef hWnd, int nIndex, IntPtr dwNewLong );
+
+    public enum WindowLongFlags : int
+    {
+      GWL_EXSTYLE = -20,
+      GWLP_HINSTANCE = -6,
+      GWLP_HWNDPARENT = -8,
+      GWL_ID = -12,
+      GWL_STYLE = -16,
+      GWL_USERDATA = -21,
+      GWL_WNDPROC = -4,
+      DWLP_USER = 0x8,
+      DWLP_MSGRESULT = 0x0,
+      DWLP_DLGPROC = 0x4
+    }
+
+
+
+    public override object EditValue( CustomPropertyGrid.CustomPropertyGridStartEditorEventArgs args )
+    {
+      var ItemList = new ListBox()
+      {
+        Visible = false
+      };
+
+      _context = (AssetPropsContext)args.Tag;
+      _context.Property = args.Property;
+
+      AddItemsToList( _context.Project, (Assets.Item)args.EditedObject, ItemList );
+
+      PreselectItem( ItemList, args.Value );
+      ItemList.SelectedIndexChanged += new EventHandler( ItemList_SelectedIndexChanged );
+      //ItemList.MouseClick += new MouseEventHandler( ItemList_MouseClick );
+      ItemList.MouseDown += ItemList_MouseDown;
+      ItemList.Width    = args.Bounds.Width;
+      if ( ItemList.PreferredHeight > Screen.PrimaryScreen.WorkingArea.Height )
+      {
+        ItemList.Height = Screen.PrimaryScreen.WorkingArea.Height - 20;
+      }
+      else
+      {
+        ItemList.Height = ItemList.PreferredHeight;
+      }
+      int yPos = args.Bounds.Location.Y;
+      if ( args.Bounds.Location.Y + ItemList.Height > Screen.PrimaryScreen.WorkingArea.Height - 20 )
+      {
+        // can display above?
+        if ( args.Bounds.Location.Y >= ItemList.Height )
+        {
+          yPos = Math.Max( 0, args.Bounds.Location.Y - ItemList.Height );
+        }
+        else
+        {
+          yPos = Math.Max( 0, Screen.PrimaryScreen.WorkingArea.Height - ItemList.Height - 20 );
+        }
+      }
+
+      ClosePopup();
+      if ( ItemList.InvokeRequired )
+      {
+        Debug.Log( "UIBrowseGenericListEditor: EditValue - InvokeRequired detected!" );
+      }
+
+      // Create popup container
+      /*
+      var host = new FocusableToolStripControlHost( ItemList )
+      {
+        Margin = Padding.Empty,
+        Padding = Padding.Empty,
+        AutoSize = false
+      };
+      host.MouseDown += Host_MouseDown;
+      _popupControl = new ToolStripDropDown
+      {
+        Padding = Padding.Empty
+      };
+      _popupControl.Items.Add( host );
+      */
+
+      _popupControl = new PopupWindowHelper();
+      _popupControl.PopupCancel += _popupControl_PopupCancel;
+      _popupControl.PopupClosed += _popupControl_PopupClosed;
+
+      ItemList.MouseDown += ItemList_MouseDown;
+      ItemList.SizeChanged += ItemList_SizeChanged;
+      ItemList.Visible = true;
+
+      //_popupControl.Show( args.Bounds.Location.X, yPos );
+
+      var form = new Form();
+      form.ShowInTaskbar = false;
+      form.FormBorderStyle = FormBorderStyle.None;
+      form.StartPosition = FormStartPosition.Manual;
+      form.KeyPreview = true;
+      form.Controls.Add( ItemList );
+      _popupControl.ShowPopup( _context.Project.MainForm, form, new System.Drawing.Point( args.Bounds.Location.X, yPos ) );
+
+      ItemList.Focus();
+
+      while ( _popupControl != null )
+      {
+        Application.DoEvents();
+        Thread.Sleep( 10 );
+      }
+
+      return OnItemSelected( _context.Project, (Assets.Item)args.EditedObject, ItemList, args.Value );
+    }
+
+
+
+    private void Host_MouseDown( object sender, MouseEventArgs e )
+    {
+      Debug.Log( "Host_MouseDown: MouseDown event detected on host control!" );
+    }
+
+
+
+    private void ItemList_MouseDown( object sender, MouseEventArgs e )
+    {
+      Debug.Log( "ItemList_MouseDown: MouseDown event detected on ListBox!" );
+      var listBox = (ListBox)sender;
+
+      // Get index of item under mouse
+      int index = listBox.IndexFromPoint( e.Location );
+      if ( index != ListBox.NoMatches )
+      {
+        listBox.SelectedIndex = index; // Select immediately
+      }
+    }
+
+
+
+    private void _popupControl_PopupCancel( object sender, PopupCancelEventArgs e )
+    {
+      _popupControl = null;
+    }
+
+
+
+    private void _popupControl_PopupClosed( object sender, PopupClosedEventArgs e )
+    {
+      _popupControl = null;
+    }
+
+
+
+    private void ItemList_SizeChanged( object sender, EventArgs e )
+    {
+      //_popupControl.ClientSize = ( (Control)sender ).Size;
+    }
+
+
+
+    protected void ClosePopup()
+    {
+      if ( _popupControl != null )
+      {
+        //_popupControl?.Close();
+        _popupControl?.ClosePopup();
+        _popupControl?.Dispose();
+        _popupControl = null;
+      }
+    }
+
+
+
+    private void Popup_HandleDestroyed( object sender, EventArgs e )
+    {
+      _popupControl = null;
+    }
+
+
+
+    public override void Close()
+    {
+      ClosePopup();
+    }
+
+
+
   }
 
 }

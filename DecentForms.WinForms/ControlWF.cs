@@ -12,7 +12,7 @@ namespace DecentForms.WinForms
 
 
 
-    public ControlWF() : base()
+    public ControlWF( GUIManager manager ) : base( manager )
     {
       _nativeControl.TextChanged  += OnTextChanged;
       _nativeControl.Paint        += OnPaint;
@@ -65,7 +65,7 @@ namespace DecentForms.WinForms
 
     protected void OnPaint( object? sender, PaintEventArgs e )
     {
-      var renderer = new ControlRendererWF( e.Graphics, this );
+      var renderer = new ControlRendererWF( e.Graphics );
       renderer.RenderFullControl( this );
     }
 

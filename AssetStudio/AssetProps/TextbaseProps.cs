@@ -6,57 +6,52 @@ using System.Data;
 using System.Text;
 using System.Windows.Forms;
 
-namespace AssetStudio
+namespace AssetStudio.AssetProps
 {
-  namespace AssetProps
+  public partial class TextbaseProps : AssetPropsGrid
   {
-    public partial class TextbaseProps : AssetPropsGrid
+    public Assets.AssetTextbase        m_Database = null;
+
+    public TextbaseProps( Assets.AssetTextbase Database )
     {
-      public Assets.Textbase        m_Database = null;
+      m_Database = Database;
+    }
 
-      public TextbaseProps( Assets.Textbase Database )
+
+
+    protected override void RefreshPropertiesFromAsset( AssetStudio.Assets.Item Asset )
+    {
+      m_Database = (Assets.AssetTextbase)Asset;
+
+      customPropertyGrid.AddProperty( "Filename",
+                                      m_Database.Filename,
+                                      "General",
+                                      "Choose a database file",
+                                      PropertyGrid.PropertyType.Custom,
+                                      new Editor.UIBrowseFileEditor() );
+    }
+
+
+
+    public override void OnChangeValue( AssetPropsContext context, object newValue )
+    {
+      if ( context.Property.Name == "Filename" )
       {
-        m_Database = Database;
-        m_Bag.UserData = Database.Project;
-      }
-
-
-
-      protected override void RefreshPropertiesFromAsset( AssetStudio.Assets.Item Asset )
-      {
-        m_Database = (Assets.Textbase)Asset;
-
-        m_Bag.Properties.Add( new Flobbster.Windows.Forms.PropertySpec( "Filename",
-                                                                        typeof( Editor.UIBrowseFileEditor ),
-                                                                        "General",
-                                                                        "Choose a database file",
-                                                                        m_Database.Filename,
-                                                                        typeof( Editor.UIBrowseFileEditor ),
-                                                                        typeof( System.Drawing.Design.UITypeEditor ),
-                                                                        m_Database ) );
-
-        m_Bag["Filename"] = m_Database.Filename;
-      }
-
-
-
-      protected override void OnSetValue( object sender, Flobbster.Windows.Forms.PropertySpecEventArgs e )
-      {
-        if ( e.Property.Name == "Filename" )
+        m_Database.Filename = GR.Path.RelativePathTo( m_Project.BasePath, true, (string)newValue, false );
+        if ( !System.IO.File.Exists( m_Database.Filename ) )
         {
-          m_Database.Filename = (string)e.Value;// GR.Path.RelativePathTo( m_Project.BasePath, true, (string)e.Value, false );
-          if ( !System.IO.File.Exists( m_Database.Filename ) )
-          {
-            // save as new file
-            m_Database.SaveToExternalFile();
-          }
-          else
-          {
-            m_Database.LoadFromExternalFile();
-          }
-          m_Database.Invalidate();
+          // save as new file
+          m_Database.SaveToExternalFile();
         }
+        else
+        {
+          m_Database.LoadFromExternalFile();
+        }
+        m_Database.Invalidate();
       }
     }
+
+
+
   }
 }

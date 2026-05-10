@@ -1,0 +1,11 @@
+﻿namespace DecentForms
+{
+  public enum SystemValue
+  {
+    DOUBLE_CLICK_MAX_DELAY_MS = 0,
+    DOUBLE_CLICK_MAX_MOVE_DISTANCE_PIXELS_X,
+    DOUBLE_CLICK_MAX_MOVE_DISTANCE_PIXELS_Y,
+    SCROLLBAR_WIDTH,
+    SCROLLBAR_HEIGHT
+  };
+}

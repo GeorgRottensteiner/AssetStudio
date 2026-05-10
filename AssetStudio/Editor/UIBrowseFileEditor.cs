@@ -3,11 +3,17 @@ using System.Collections.Generic;
 using System.Windows.Forms;
 using System.Text;
 using System.ComponentModel;
+using AssetStudio.PropertyGrid;
+using AssetStudio.AssetProps;
 
 namespace AssetStudio.Editor
 {
-  public class UIBrowseFileEditor : System.Drawing.Design.UITypeEditor
+  public class UIBrowseFileEditor : PropertyEditorBase
   {
+    protected AssetPropsContext           _context = null;
+
+
+
     public virtual string Filter
     {
       get
@@ -16,39 +22,26 @@ namespace AssetStudio.Editor
       }
     }
 
-    public override System.Drawing.Design.UITypeEditorEditStyle GetEditStyle( ITypeDescriptorContext context )
-    {
-      if ( context != null )
-      {
-        return System.Drawing.Design.UITypeEditorEditStyle.Modal;
-      }
-      return System.Drawing.Design.UITypeEditorEditStyle.None;
-    }
 
-    [RefreshProperties( RefreshProperties.All )]
-    public override object EditValue( ITypeDescriptorContext context, IServiceProvider provider, object value )
-    {
-      if ( context == null || provider == null || context.Instance == null )
-      {
-        return base.EditValue( provider, value );
-      }
 
-      AssetProject  project = (AssetProject)( ( (Flobbster.Windows.Forms.PropertyTable)context.Instance ).UserData );
+    public override object EditValue( CustomPropertyGrid.CustomPropertyGridStartEditorEventArgs args )
+    {
+      _context = (AssetPropsContext)args.Tag;
 
       OpenFileDialog      openFile = new OpenFileDialog();
 
-      string              oldFile = (string)value;
+      string              oldFile = (string)args.Value;
 
       openFile.Filter = Filter;
       openFile.FileName = System.IO.Path.GetFileName( oldFile );
       if ( ( oldFile == null )
       ||   ( oldFile.Length == 0 ) )
       {
-        openFile.InitialDirectory = project.BasePath;
+        openFile.InitialDirectory = _context.Project.BasePath;
       }
       else
       {
-        openFile.InitialDirectory = System.IO.Path.GetDirectoryName( System.IO.Path.Combine( project.BasePath, (string)value ) );
+        openFile.InitialDirectory = System.IO.Path.GetDirectoryName( System.IO.Path.Combine( _context.Project.BasePath, (string)args.Value ) );
       }
       openFile.CheckFileExists = false;
 
@@ -56,12 +49,15 @@ namespace AssetStudio.Editor
       {
         string    NewFilename = openFile.FileName;
 
-        NewFilename = GR.Path.RelativePathTo( project.BasePath, true, NewFilename, false );
+        NewFilename = GR.Path.RelativePathTo( _context.Project.BasePath, true, NewFilename, false );
         NewFilename = NewFilename.Replace( '\\', '/' );
         return NewFilename;
       }
-      return value;
+      return args.Value;
     }
+
+
+
   }
 
 }

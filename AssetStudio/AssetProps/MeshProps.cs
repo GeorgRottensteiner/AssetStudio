@@ -6,48 +6,42 @@ using System.Data;
 using System.Text;
 using System.Windows.Forms;
 
-namespace AssetStudio
+namespace AssetStudio.AssetProps
 {
-  namespace AssetProps
+  public partial class MeshProps : AssetPropsGrid
   {
-    public partial class MeshProps : AssetPropsGrid
+    public Assets.Mesh      m_Mesh = null;
+
+    public MeshProps( Assets.Mesh Mesh )
     {
-      public Assets.Mesh      m_Mesh = null;
+      m_Mesh = Mesh;
+    }
 
-      public MeshProps( Assets.Mesh Mesh )
+
+
+    protected override void RefreshPropertiesFromAsset( AssetStudio.Assets.Item Asset )
+    {
+      m_Mesh = (Assets.Mesh)Asset;
+
+      customPropertyGrid.AddProperty( "Filename",
+                                      m_Mesh.Filename,
+                                      "General",
+                                      "Choose a mesh file",
+                                      PropertyGrid.PropertyType.Custom,
+                                      new Editor.UIBrowseMeshFileEditor() );
+    }
+
+
+
+    public override void OnChangeValue( AssetPropsContext context, object newValue )
+    {
+      if ( context.Property.Name == "Filename" )
       {
-        m_Mesh = Mesh;
-        m_Bag.UserData = Mesh.Project;
-
-        
-      }
-
-      protected override void RefreshPropertiesFromAsset( AssetStudio.Assets.Item Asset )
-      {
-        m_Mesh = (Assets.Mesh)Asset;
-
-        m_Bag.Properties.Add( new Flobbster.Windows.Forms.PropertySpec( "Filename",
-                                                                        typeof( Editor.UIBrowseMeshFileEditor ),
-                                                                        "General",
-                                                                        "Choose a mesh file",
-                                                                        "None",
-                                                                        typeof( Editor.UIBrowseMeshFileEditor ),
-                                                                        typeof( System.Drawing.Design.UITypeEditor ),
-                                                                        m_Mesh ) );
-
-        m_Bag["Filename"] = m_Mesh.Filename;
-      }
-
-      protected override void OnSetValue( object sender, Flobbster.Windows.Forms.PropertySpecEventArgs e )
-      {
-        if ( e.Property.Name == "Filename" )
+        if ( newValue != null )
         {
-          if ( e.Value != null )
-          {
-            m_Mesh.Filename = (string)e.Value;
-            m_Mesh.ReloadResource( m_Renderer );
-            m_Mesh.Invalidate();
-          }
+          m_Mesh.Filename = (string)newValue;
+          m_Mesh.ReloadResource( m_Renderer );
+          m_Mesh.Invalidate();
         }
       }
     }

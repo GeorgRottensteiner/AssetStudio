@@ -1,4 +1,5 @@
-﻿using System.Runtime.InteropServices;
+﻿using GR.Image;
+using System.Runtime.InteropServices;
 
 
 
@@ -30,10 +31,23 @@ namespace DecentForms
 
 
 
+    public ImageFormat Format
+    {
+      get
+      {
+        return (ImageFormat)NativeHandle.m_pTexture.Format;
+      }
+    }
+
+
+
     public ImageX( Xtreme.XMTextureSection section )
     {
       NativeHandle = section;
     }
+
+
+
 
 
 

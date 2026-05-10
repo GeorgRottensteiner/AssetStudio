@@ -6,27 +6,27 @@
     /// <summary>
     ///  The control is anchored to the top edge of its container.
     /// </summary>
-    Top = 0x01,
+    TOP = 0x01,
 
     /// <summary>
     ///  The control is anchored to the bottom edge of its container.
     /// </summary>
-    Bottom = 0x02,
+    BOTTOM = 0x02,
 
     /// <summary>
     ///  The control is anchored to the left edge of its container.
     /// </summary>
-    Left = 0x04,
+    LEFT = 0x04,
 
     /// <summary>
     ///  The control is anchored to the right edge of its container.
     /// </summary>
-    Right = 0x08,
+    RIGHT = 0x08,
 
     /// <summary>
     ///  The control is not anchored to any edges of its container.
     /// </summary>
-    None = 0,
+    NONE = 0,
   }
 
 

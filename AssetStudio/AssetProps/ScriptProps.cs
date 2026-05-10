@@ -6,64 +6,61 @@ using System.Data;
 using System.Text;
 using System.Windows.Forms;
 
-namespace AssetStudio
+namespace AssetStudio.AssetProps
 {
-  namespace AssetProps
+  public partial class ScriptProps : AssetPropsBase
   {
-    public partial class ScriptProps : AssetPropsBase
+    public Assets.Script          m_Script = null;
+
+    public bool                   m_ModifyingNow = false;
+
+    public ScriptProps( Assets.Script Script )
     {
-      public Assets.Script          m_Script = null;
+      m_Script = Script;
+      m_Project = Script.Project;
+      InitializeComponent();
+    }
 
-      public bool                   m_ModifyingNow = false;
 
-      public ScriptProps( Assets.Script Script )
+
+    public override void RefreshProperties( AssetStudio.Assets.Item Asset )
+    {
+      m_Script = (Assets.Script)Asset;
+
+      labelSoundFile.Text = m_Script.Filename;
+    }
+
+
+
+    private void btnBrowse_Click( object sender, EventArgs e )
+    {
+      OpenFileDialog      openFile = new OpenFileDialog();
+
+      string              oldFile = m_Script.Filename;
+
+      openFile.Filter = "Script Files|*.lua|All Files|*.*";
+      openFile.FileName = System.IO.Path.GetFileName( oldFile );
+      if ( ( oldFile == null )
+      ||   ( oldFile.Length == 0 ) )
       {
-        m_Script = Script;
-        m_Project = Script.Project;
-        InitializeComponent();
+        openFile.InitialDirectory = m_Project.BasePath;
       }
-
-
-
-      public override void RefreshProperties( AssetStudio.Assets.Item Asset )
+      else
       {
-        m_Script = (Assets.Script)Asset;
-
-        labelSoundFile.Text = m_Script.Filename;
+        openFile.InitialDirectory = System.IO.Path.GetFullPath( System.IO.Path.Combine( m_Project.BasePath, (string)oldFile ) );
       }
+      openFile.CheckFileExists = false;
 
-
-
-      private void btnBrowse_Click( object sender, EventArgs e )
+      if ( openFile.ShowDialog() == DialogResult.OK )
       {
-        OpenFileDialog      openFile = new OpenFileDialog();
+        string    NewFilename = openFile.FileName;
 
-        string              oldFile = m_Script.Filename;
+        NewFilename = GR.Path.RelativePathTo( m_Project.BasePath, true, NewFilename, false );
+        NewFilename = NewFilename.Replace( '\\', '/' );
+        m_Script.Filename = NewFilename;
+        labelSoundFile.Text = NewFilename;
 
-        openFile.Filter = "Script Files|*.lua|All Files|*.*";
-        openFile.FileName = System.IO.Path.GetFileName( oldFile );
-        if ( ( oldFile == null )
-        ||   ( oldFile.Length == 0 ) )
-        {
-          openFile.InitialDirectory = m_Project.BasePath;
-        }
-        else
-        {
-          openFile.InitialDirectory = System.IO.Path.GetFullPath( System.IO.Path.Combine( m_Project.BasePath, (string)oldFile ) );
-        }
-        openFile.CheckFileExists = false;
-
-        if ( openFile.ShowDialog() == DialogResult.OK )
-        {
-          string    NewFilename = openFile.FileName;
-
-          NewFilename = GR.Path.RelativePathTo( m_Project.BasePath, true, NewFilename, false );
-          NewFilename = NewFilename.Replace( '\\', '/' );
-          m_Script.Filename = NewFilename;
-          labelSoundFile.Text = NewFilename;
-
-          m_Script.LoadFromExternalFile();
-        }
+        m_Script.LoadFromExternalFile();
       }
     }
   }

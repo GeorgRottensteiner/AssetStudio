@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Windows.Forms;
 using WeifenLuo.WinFormsUI.Docking;
 
 namespace AssetStudio
@@ -85,6 +86,28 @@ namespace AssetStudio
           MainForm.ActiveProject?.RefreshAssets();
         }
       }
+    }
+
+
+    // Override the window message pump to intercept WM_SETCURSOR.
+    protected override void WndProc( ref Message m )
+    {
+      const int WM_SETCURSOR = 0x0020;
+      if ( m.Msg == WM_SETCURSOR )
+      {
+        try
+        {
+          var pos = PointToClient( Cursor.Position );
+
+          MainForm.OnSetCursor( pos.X, pos.Y );
+        }
+        catch
+        {
+          // Swallow exceptions from overrides to avoid breaking message processing.
+        }
+      }
+
+      base.WndProc( ref m );
     }
 
 

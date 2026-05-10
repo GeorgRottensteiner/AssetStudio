@@ -12,6 +12,7 @@
       MOUSE_ENTER         = 0x00000005,
       MOUSE_LEAVE         = 0x00000006,
       MOUSE_DOUBLE_CLICK  = 0x00000007,
+      SET_CURSOR          = 0x00000008,
 
       KEY_DOWN            = 0x00000010,
       KEY_PRESS           = 0x00000011,
@@ -22,8 +23,15 @@
 
       SIZE_CHANGED        = 0x00000030,
       RECALC_CLIENT_RECT  = 0x00000031,
+      APPLY_LAYOUT        = 0x00000032,   // called if ResumeLayout actually resumes
 
-      DESTROYED           = 0x00000040
+      ADD_CHILD           = 0x00000040,
+      REMOVE_CHILD        = 0x00000041, 
+      DESTROYED           = 0x00000042,
+
+      STYLE_CHANGED       = 0x00000050,
+
+      CREATED         = 0x00000060
     }
 
 
@@ -36,7 +44,10 @@
 
     public Keys             Key = Keys.None;
 
+    public Control?         Control = null;
+
     public bool             Handled = false;
+
   }
 
 

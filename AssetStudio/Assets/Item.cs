@@ -16,6 +16,7 @@ namespace AssetStudio.Assets
     public int                m_RenderZoomBy1024 = 1 * 1024;
     public int                m_CameraDistanceBy100 = 10 * 100;
     protected bool            _UsesClipboard = false;
+    public Cursor             Cursor = Cursors.Default;
 
 
 
@@ -237,6 +238,12 @@ namespace AssetStudio.Assets
         // Note that if the focused Control is not a .Net control, then this will return null.
         focusedControl = Control.FromHandle( focusedHandle );
       return focusedControl;
+    }
+
+
+
+    public virtual void OnSetCursor( int x, int y )
+    {
     }
 
 

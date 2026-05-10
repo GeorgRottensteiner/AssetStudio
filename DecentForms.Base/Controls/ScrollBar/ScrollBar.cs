@@ -1,115 +1,58 @@
 ﻿namespace DecentForms
 {
-  public abstract class ScrollBar : Control
+  /// <summary>
+  /// handles a versatile scrollbar, can be toggled between vert/horz
+  /// </summary>
+  [ControlClass( "Scrollbar" )]
+  public class ScrollBar : ScrollBarBase
   {
-    public enum SBDisplayType
-    {
-      RAISED,
-      FLAT
-    }
-
-    protected bool      _MouseOverSlider = false;
-    protected bool      _SliderPushed = false;
-    protected int       _SliderDragOffset = 0;
-    protected int       _SliderDragPos = 0;
-    protected int       _MouseWheelFactor = 3;
-
-    protected int       _Value = 0;
-    protected int       _Minimum = 0;
-    protected int       _Maximum = 100;
+    private int       _ButtonSize = 16;
+    private int       _SliderLength = 40;
 
 
 
-    public int Minimum
-    {
-      get
-      {
-        return _Minimum;
-      }
-      set
-      {
-        if ( value < Maximum )
-        {
-          _Minimum = value;
-          Value = _Value;
-          Invalidate();
-        }
-      }
-    }
-
-
-
-    public int Maximum 
-    {
-      get
-      {
-        return _Maximum;
-      }
-      set
-      {
-        if ( value >= Minimum )
-        {
-          _Maximum = value;
-          Value = _Value;
-          Invalidate();
-        }
-      }
-    }
-
-
-
-    public int Value 
-    {
-      get
-      {
-        return _Value;
-      }
-      set
-      {
-        int     newValue = value;
-        if ( newValue < Minimum )
-        {
-          newValue = Minimum;
-        }
-        if ( newValue > Maximum )
-        {
-          newValue = Maximum;
-        }
-        if ( newValue != _Value )
-        {
-          _Value = newValue;
-          Invalidate();
-        }
-      }
-    }
-
-
-
-    public int SmallChange { get; set; } = 1;
-    public int LargeChange { get; set; } = 10;
-
-
-
-    public ScrollBar()
+    public ScrollBar( GUIManager manager ) : base( manager )
     {
       DisplayType = SBDisplayType.RAISED;
       BorderStyle = BorderStyle.NONE;
+      Height = 17;
+
+      _TopButton.CanBeFocused = false;
+      _TopButton.Click += OnScrollUp;
+      _TopButton.Anchor = AnchorStyles.LEFT | AnchorStyles.BOTTOM | AnchorStyles.TOP;
+      _TopButton.SetCustomTextureSection( CustomTextureSections.BUTTON, manager.GetSystemImage( SystemImage.ARROW_LEFT ) );
+
+      _BottomButton.CanBeFocused = false;
+      _BottomButton.Click += OnScrollDown;
+      _BottomButton.Anchor = AnchorStyles.TOP | AnchorStyles.RIGHT | AnchorStyles.BOTTOM;
+      _BottomButton.SetCustomTextureSection( CustomTextureSections.BUTTON, manager.GetSystemImage( SystemImage.ARROW_RIGHT ) );
     }
 
 
 
-    protected void OnScroll()
+    private void OnScrollUp( Control Sender )
     {
-      Scroll?.Invoke( this );
+      if ( Value > Minimum )
+      {
+        --Value;
+        Invalidate();
+
+        OnScroll();
+      }
     }
 
 
 
-    public event EventHandler?    Scroll;
+    private void OnScrollDown( Control Sender )
+    {
+      if ( Value < Maximum )
+      {
+        ++Value;
+        Invalidate();
 
-
-
-    public SBDisplayType DisplayType { get; set; }
+        OnScroll();
+      }
+    }
 
 
 
@@ -117,44 +60,93 @@
     {
       switch ( Event.Type )
       {
-        case ControlEvent.EventType.MOUSE_WHEEL:
-          if ( Value - Event.MouseWheelDelta * _MouseWheelFactor < Minimum )
+        case ControlEvent.EventType.MOUSE_UPDATE:
+          _ButtonSize = _TopButton.Width;
+          if ( _SliderPushed )
           {
-            if ( Value > Minimum )
+            // we're capturing
+            int   newSliderPos = Event.MouseX - _ButtonSize - _SliderDragOffset;
+            if ( newSliderPos < 0 )
             {
-              Value = Minimum;
-              Invalidate();
-              Scroll?.Invoke( this );
+              newSliderPos = 0;
             }
-          }
-          else if ( Value - Event.MouseWheelDelta * _MouseWheelFactor > Maximum )
-          {
-            if ( Value < Maximum )
+            if ( newSliderPos + _SliderLength > ClientSize.Width - 2 * _ButtonSize )
             {
-              Value = Maximum;
-              Invalidate();
-              Scroll?.Invoke( this );
+              newSliderPos = ClientSize.Width - 2 * _ButtonSize - _SliderLength;
             }
-          }
-          else
-          {
-            Value -= Event.MouseWheelDelta * _MouseWheelFactor;
-            Invalidate();
-            Scroll?.Invoke( this );
+            bool sliderPosChanged = _SliderDragPos != newSliderPos;
+            _SliderDragPos = newSliderPos;
+            int   newScrollPos = ( newSliderPos * ( Maximum - Minimum ) ) / ( ClientSize.Width - 2 * _ButtonSize - _SliderLength );
+            if ( newScrollPos < Minimum )
+            {
+              newScrollPos = Minimum;
+            }
+            if ( newScrollPos > Maximum )
+            {
+              newScrollPos = Maximum;
+            }
+
+            if ( sliderPosChanged )
+            {
+              Invalidate();
+              if ( Value != newScrollPos )
+              {
+                Value = newScrollPos;
+                OnScroll();
+              }
+            }
+            break;
           }
           UpdateMouseOverSlider( Event.MouseX, Event.MouseY );
           break;
-        case ControlEvent.EventType.MOUSE_LEAVE:
-          if ( _MouseOverSlider )
+        case ControlEvent.EventType.MOUSE_DOWN:
           {
-            _MouseOverSlider = false;
+            _ButtonSize = _TopButton.Width;
+
+            int   sliderXPos = GetSliderRect().Left;
+
+            Focus();
+
+            if ( _MouseOverSlider )
+            {
+              if ( !_SliderPushed )
+              {
+                _SliderDragPos = sliderXPos - _ButtonSize;
+                _SliderDragOffset = Event.MouseX - sliderXPos;
+                _SliderPushed = true;
+                Invalidate();
+              }
+              Capture = true;
+            }
+            else if ( Event.MouseX < sliderXPos )
+            {
+              // above slider
+              ScrollBy( -LargeChange );
+            }
+            else
+            {
+              // below slider
+              ScrollBy( LargeChange );
+            }
+          }
+          break;
+        case ControlEvent.EventType.MOUSE_UP:
+          if ( _SliderPushed )
+          {
+            _ButtonSize = _TopButton.Width;
+            _SliderPushed = false;
+            Capture = false;
+            if ( !GetSliderRect().Contains( Event.MouseX, Event.MouseY ) )
+            {
+              _MouseOverSlider = false;
+            }
             Invalidate();
           }
           break;
         case ControlEvent.EventType.KEY_DOWN:
           if ( Focused )
           {
-            if ( Event.Key == Keys.Down )
+            if ( Event.Key == Keys.Right )
             {
               ScrollBy( 1 );
             }
@@ -166,7 +158,7 @@
             {
               ScrollTo( 0 );
             }
-            else if ( Event.Key == Keys.Up )
+            else if ( Event.Key == Keys.Left )
             {
               ScrollBy( -1 );
             }
@@ -180,115 +172,114 @@
             }
           }
           break;
-          /*
-          case ControlEvent.EventType.KEY_DOWN:
-            if ( Focused )
+        case ControlEvent.EventType.SIZE_CHANGED:
+          base.OnControlEvent( Event );
+
+          if ( ( Style & ComponentStyle.SCROLLBAR_HORIZONTAL ) == ComponentStyle.SCROLLBAR_HORIZONTAL )
+          {
+            _TopButton.Bounds     = new GR.Math.Rectangle( 0, 0, _ButtonSize, ClientSize.Height );
+            _BottomButton.Bounds  = new GR.Math.Rectangle( ClientSize.Width - _ButtonSize, 0, _ButtonSize, ClientSize.Height );
+            if ( ClientSize.Width > 2 * _ButtonSize )
             {
-              if ( Event.Key == Keys.Space )
+              _SliderLength = 40;
+            }
+            else
+            {
+              _SliderLength = 20;
+            }
+          }
+          else
+          {
+            _TopButton.Bounds     = new GR.Math.Rectangle( 0, 0, ClientSize.Width, _ButtonSize );
+            _BottomButton.Bounds  = new GR.Math.Rectangle( 0, ClientSize.Height - _ButtonSize, ClientSize.Width, _ButtonSize );
+
+            if ( ClientSize.Height > 2 * _ButtonSize )
+            {
+              _SliderLength = 40;
+            }
+            else
+            {
+              _SliderLength = 20;
+            }
+          }
+          Invalidate();
+          return;
+        /*
+        case ControlEvent.EventType.KEY_DOWN:
+          if ( Focused )
+          {
+            if ( Event.Key == Keys.Space )
+            {
+              if ( !_PushedByKey )
               {
-                if ( !_PushedByKey )
-                {
-                  _PushedByKey = true;
-                  Invalidate();
-                  Click?.Invoke( this );
-                }
+                _PushedByKey = true;
+                Invalidate();
+                Click?.Invoke( this );
               }
             }
-            break;
-          case ControlEvent.EventType.KEY_UP:
-            if ( Focused )
+          }
+          break;
+        case ControlEvent.EventType.KEY_UP:
+          if ( Focused )
+          {
+            if ( Event.Key == Keys.Space )
             {
-              if ( Event.Key == Keys.Space )
+              if ( _PushedByKey )
               {
-                if ( _PushedByKey )
-                {
-                  _PushedByKey = false;
-                  Invalidate();
-                }
+                _PushedByKey = false;
+                Invalidate();
               }
             }
-            break;*/
+          }
+          break;*/
       }
       base.OnControlEvent( Event );
     }
 
 
 
-    public void ScrollBy( int Delta )
+    protected override GR.Math.Rectangle GetSliderRect()
     {
-      if ( Value + Delta > Maximum )
+      if ( ( Style & ComponentStyle.SCROLLBAR_HORIZONTAL ) != 0 )
       {
-        if ( Value != Maximum )
+        int     sliderXPos = 0;
+        if ( _SliderPushed )
         {
-          Value = Maximum;
-          Invalidate();
-          Scroll?.Invoke( this );
+          // during dragging the slider has a better resolution
+          sliderXPos = _SliderDragPos;
         }
+        else if ( Maximum - Minimum != 0 )
+        {
+          sliderXPos = ( ClientSize.Width - 2 * _ButtonSize - _SliderLength ) * Value / ( Maximum - Minimum );
+        }
+
+        return new GR.Math.Rectangle( _ButtonSize + sliderXPos, 0, _SliderLength, ClientSize.Height );
       }
-      else
+      int     sliderYPos = 0;
+
+      if ( _SliderPushed )
       {
-        Value += Delta;
-        Invalidate();
-        Scroll?.Invoke( this );
+        // during dragging the slider has a better resolution
+        sliderYPos = _SliderDragPos;
       }
+      else if ( Maximum - Minimum != 0 )
+      {
+        sliderYPos = ( ClientSize.Height - 2 * _ButtonSize - _SliderLength ) * Value / ( Maximum - Minimum );
+      }
+
+      return new GR.Math.Rectangle( 0, _ButtonSize + sliderYPos, ClientSize.Width, _SliderLength );
     }
 
 
 
-    public void ScrollTo( int TargetValue )
+    public void SetSliderSize( int SliderSize )
     {
-      if ( TargetValue < 0 )
+      if ( SliderSize < 20 )
       {
-        TargetValue = 0;
+        SliderSize = 20;
       }
-      if ( TargetValue > Maximum )
-      {
-        TargetValue = Maximum;
-      }
-      if ( TargetValue != Value )
-      {
-        Value = TargetValue;
-        Invalidate();
-        Scroll?.Invoke( this );
-      }
-    }
-
-
-
-    protected void UpdateMouseOverSlider( int X, int Y )
-    {
-      if ( GetSliderRect().Contains( X, Y ) )
-      {
-        if ( !_MouseOverSlider )
-        {
-          _MouseOverSlider = true;
-          Invalidate();
-        }
-      }
-      else
-      {
-        if ( _MouseOverSlider )
-        {
-          _MouseOverSlider = false;
-          Invalidate();
-        }
-      }
-    }
-
-
-
-    protected abstract GR.Math.Rectangle GetSliderRect();
-
-
-
-    protected override void OnPaint( ControlRenderer Renderer )
-    {
-      if ( !Enabled )
-      {
-        return;
-      }
-      var sliderRect = GetSliderRect();
-      Renderer.RenderSlider( sliderRect.Left, sliderRect.Top, sliderRect.Width, sliderRect.Height, _MouseOverSlider, _SliderPushed );
+      _SliderLength = SliderSize;
+      Invalidate();
     }
 
 

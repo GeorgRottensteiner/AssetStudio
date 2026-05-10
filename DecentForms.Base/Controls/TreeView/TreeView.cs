@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 
 namespace DecentForms
 {
+  [ControlClass( "TreeControl" )]
   public partial class TreeView : Control
   {
     public delegate void TreeViewCancelEventHandler( DecentForms.Control Sender, TreeViewCancelEventArgs e );
@@ -15,8 +16,8 @@ namespace DecentForms
     public delegate void DragNodeEventHandler( DecentForms.Control Sender, DragNodeEventArgs e );
 
 
-    private VScrollBar                          _ScrollBar = new VScrollBar();
-    private HScrollBar                          _ScrollBarH = new HScrollBar();
+    private VScrollBar                          _ScrollBar;
+    private HScrollBar                          _ScrollBarH;
     private bool                                _ScrollAlwaysVisible = false;
     private int                                 _PreviousScrollPosition = 0;
 
@@ -68,9 +69,15 @@ namespace DecentForms
 
 
 
-    public TreeView()
+    public TreeView( GUIManager manager ) : base( manager )
     {
+      _ScrollBar  = new VScrollBar( manager );
+      _ScrollBar.IsHiddenInDesigner = true;
+      _ScrollBarH = new HScrollBar( manager );
+      _ScrollBarH.IsHiddenInDesigner = true;
+
       BorderStyle = BorderStyle.SUNKEN;
+      Flags       = ComponentFlagType.TAB_STOP;
       Nodes       = new TreeNodeCollection( this, null );
 
       Controls.Add( _ScrollBar );
@@ -1526,7 +1533,7 @@ namespace DecentForms
       _EditedNode = _SelectedNode;
       if ( _PopupEditControl == null )
       {
-        _PopupEditControl = new TextBox();
+        _PopupEditControl = new TextBox( GUIManager );
         _PopupEditControl.LostFocus += _PopupEditControl_LostFocus;
         _PopupEditControl.Destroyed += _PopupEditControl_HandleDestroyed;
         _PopupEditControl.KeyDown += _PopupEditControl_PreviewKeyDown;

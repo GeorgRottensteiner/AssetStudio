@@ -1,4 +1,6 @@
-﻿using System;
+﻿using AssetStudio.AssetProps;
+using AssetStudio.PropertyGrid;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Text;
@@ -12,6 +14,9 @@ namespace AssetStudio.Editor
     {
       return new MipMapListEditor( project, value, tag );
     }
+
+
+
   }
 
 }

@@ -52,6 +52,8 @@ namespace AssetStudio.Assets
       return true;
     }
 
+
+
     public override bool ParseFromXML( GR.Strings.XMLElement elementAsset )
     {
       Filename = elementAsset.Attribute( "File" );
@@ -59,6 +61,8 @@ namespace AssetStudio.Assets
       LoadFlags = GR.Convert.ToU32( elementAsset.Attribute( "LoadFlags" ), 16 );
       return true;
     }
+
+
 
     public override GR.Strings.XMLElement ToXML()
     {

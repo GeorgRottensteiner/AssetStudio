@@ -11,6 +11,7 @@ using WeifenLuo.WinFormsUI.Docking;
 using GR.Memory;
 using Xtreme;
 using System.Text.RegularExpressions;
+using AssetStudio.PropertyGrid;
 
 namespace AssetStudio
 {
@@ -142,7 +143,7 @@ namespace AssetStudio
       page.Tag = project;
       project.TabPage = page;
 
-      project.GUIManager.NoFontDefinedFallbackFont = m_DefaultFont;
+      project.GUIManager.NoFontDefinedFallbackFont = new DecentForms.FontX( m_DefaultFont );
 
       formProject.OpenProject( Filename );
 
@@ -734,6 +735,7 @@ namespace AssetStudio
 
       GR.Forms.WindowStateManager.GeometryFromString( Properties.Settings.Default.WindowGeometry, this );
 
+      // comment this line once when new buttons do not appear at in the middle of the toolbar, but at the end of the toolbar
       ToolStripManager.LoadSettings( this );
       toolStripAsset.Visible = false;
       toolStripTextbase.Visible = false;
@@ -781,6 +783,8 @@ namespace AssetStudio
 
       timerDisplay.Start();
       m_Watch.Start();
+
+      OnActiveProjectChanged();
     }
 
 
@@ -1279,26 +1283,7 @@ namespace AssetStudio
         {
           if ( e.KeyCode == Keys.Delete )
           {
-            string    displayName = ActiveProject.m_CurrentItem.m_Node.Text;
-            if ( MessageBox.Show( $"Delete asset {displayName} ({ActiveProject.m_CurrentItem.Type}) ?", "Delete Asset", MessageBoxButtons.YesNo ) == DialogResult.Yes )
-            {
-              TreeNode   newNode = null;
-              if ( ActiveProject.m_CurrentItem.m_Node.NextNode != null )
-              {
-                newNode = ActiveProject.m_CurrentItem.m_Node.NextNode;
-              }
-              else if ( ActiveProject.m_CurrentItem.m_Node.PrevNode != null )
-              {
-                newNode = ActiveProject.m_CurrentItem.m_Node.PrevNode;
-              }
-              ActiveProject.ProjectForm.DeleteItemFromNode( ActiveProject.m_CurrentItem.m_Node );
-
-              // auto-select next or prev sibling
-              if ( newNode != null )
-              {
-                ActiveProject.AssetTree.SelectedNode = newNode;
-              }
-            }
+            DeleteItemByNode( ActiveProject.m_CurrentItem.m_Node );
           }
           else if ( e.KeyData == (Keys)( Keys.Control | Keys.C ) )
           {
@@ -1317,6 +1302,32 @@ namespace AssetStudio
           {
             currentItem.OnKeyDown( e );
           }
+        }
+      }
+    }
+
+
+
+    public void DeleteItemByNode( TreeNode m_Node )
+    {
+      string    displayName = ActiveProject.m_CurrentItem.m_Node.Text;
+      if ( MessageBox.Show( $"Delete asset {displayName} ({ActiveProject.m_CurrentItem.Type}) ?", "Delete Asset", MessageBoxButtons.YesNo ) == DialogResult.Yes )
+      {
+        TreeNode   newNode = null;
+        if ( ActiveProject.m_CurrentItem.m_Node.NextNode != null )
+        {
+          newNode = ActiveProject.m_CurrentItem.m_Node.NextNode;
+        }
+        else if ( ActiveProject.m_CurrentItem.m_Node.PrevNode != null )
+        {
+          newNode = ActiveProject.m_CurrentItem.m_Node.PrevNode;
+        }
+        ActiveProject.ProjectForm.DeleteItemFromNode( ActiveProject.m_CurrentItem.m_Node );
+
+        // auto-select next or prev sibling
+        if ( newNode != null )
+        {
+          ActiveProject.AssetTree.SelectedNode = newNode;
         }
       }
     }
@@ -1435,7 +1446,7 @@ namespace AssetStudio
       toolStripBtnObjectMode.Enabled = hasProject;
       toolStripBtnObjectProperties.Enabled = hasProject;
       toolStripBtnObjectSnap.Enabled = hasProject;
-      toolStripBtnOpenProject.Enabled = hasProject;
+      toolStripBtnOpenProject.Enabled = true;
       toolStripBtnPathEditor.Enabled = hasProject;
       toolStripBtnRefresh.Enabled = hasProject;
       toolStripBtnSave.Enabled = hasProject;
@@ -1515,5 +1526,39 @@ namespace AssetStudio
     {
       ActiveProject.ProjectForm.CreateGUIElement( "TabControl", "New TabControl" );
     }
+
+
+
+    public void OnSetCursor( int x, int y )
+    {
+      if ( ActiveProject?.m_CurrentItem != null )
+      {
+        ActiveProject.m_CurrentItem.Cursor = Cursors.Default;
+        ActiveProject.m_CurrentItem.OnSetCursor( x, y );
+
+        panelMain.Cursor = ActiveProject.m_CurrentItem.Cursor;
+      }
+    }
+
+
+
+    private void toolStripBtnSplitterPanel_Click( object sender, EventArgs e )
+    {
+      ActiveProject.ProjectForm.CreateGUIElement( "SplitterPanel", "New Splitter Panel" );
+    }
+
+
+
+    protected override void WndProc( ref Message m )
+    {
+      base.WndProc( ref m );
+      if ( PopupWindowHelper.Instance != null )
+      {
+        PopupWindowHelper.Instance.ForwardWndProc( ref m );
+      }
+    }
+
+
+
   }
 }

@@ -1,5 +1,5 @@
 ﻿using AssetStudio.Assets;
-using AssetStudio.GUI.Components;
+using GR;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -12,6 +12,8 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using WeifenLuo.WinFormsUI.Docking;
 using Xtreme;
+
+
 
 namespace AssetStudio
 {
@@ -180,7 +182,7 @@ namespace AssetStudio
               if ( parentItem.Type == AssetType.GUI_COMPONENT )
               {
                 ( (Assets.GUIElement)parentItem ).AddChild( (Assets.GUIElement)AItem );
-                ( (Assets.GUIElement)parentItem ).Component.AddChild( ( (Assets.GUIElement)AItem ).Component );
+                ( (Assets.GUIElement)parentItem ).Component.Controls.Add( ( (Assets.GUIElement)AItem ).Component );
               }
             }
             AItem.m_Node = GroupNode.Nodes.Add( AItem.Name );
@@ -363,7 +365,7 @@ namespace AssetStudio
         }
 
         if ( ( _Project.m_CurrentItem != null )
-        &&   ( _Project.m_CurrentItem.Type == AssetType.GUI_COMPONENT ) )
+        && ( _Project.m_CurrentItem.Type == AssetType.GUI_COMPONENT ) )
         {
           Assets.GUIElement   element = _Project.m_CurrentItem as Assets.GUIElement;
 
@@ -430,7 +432,7 @@ namespace AssetStudio
               _Project.m_CurrentProps = new AssetStudio.AssetProps.SplineProps( (Assets.Spline)Item );
               break;
             case AssetType.TEXT_BASE:
-              _Project.m_CurrentProps = new AssetStudio.AssetProps.TextbaseProps( (Assets.Textbase)Item );
+              _Project.m_CurrentProps = new AssetStudio.AssetProps.TextbaseProps( (Assets.AssetTextbase)Item );
               _Project.MainForm.toolStripTextbase.Visible = true;
               break;
             case AssetType.TILESET:
@@ -459,7 +461,7 @@ namespace AssetStudio
           _Project.m_CurrentProps.m_Renderer = Project.MainForm.Renderer;
           _Project.m_CurrentProps.m_Project = _Project;
           if ( ( _Project.MainForm.ActiveDisplayedItem != null )
-          &&   ( _Project.MainForm.ActiveDisplayedItem.Project != _Project ) )
+          && ( _Project.MainForm.ActiveDisplayedItem.Project != _Project ) )
           {
             ReleasePreview();
             _Project.m_CurrentDisplayType = AssetDisplayType.NONE;
@@ -507,8 +509,8 @@ namespace AssetStudio
             mapLayer = 0;
           }
           if ( ( mapLayer >= 0 )
-          &&   ( mapLayer < map.m_Layers.Count )
-          &&   ( map.m_Layers[mapLayer] is Layers.TileLayer ) )
+          && ( mapLayer < map.m_Layers.Count )
+          && ( map.m_Layers[mapLayer] is Layers.TileLayer ) )
           {
             Layers.TileLayer layer = (Layers.TileLayer)map.m_Layers[mapLayer];
             if ( !string.IsNullOrEmpty( layer.Tileset ) )
@@ -755,7 +757,7 @@ namespace AssetStudio
         Assets.ImageSection   section = (Assets.ImageSection)Project.FindAsset( AssetType.IMAGE_SECTION, Project.GUIManager.TextureSectionNames[i] );
         if ( section != null )
         {
-          Project.GUIManager.TextureSection[i] = section.Section;
+          Project.GUIManager.TextureSection[i] = new DecentForms.ImageX( section.Section );
         }
       }
       if ( !string.IsNullOrEmpty( Project.GUIManager.DefaultFontName ) )
@@ -763,7 +765,7 @@ namespace AssetStudio
         var font = (Assets.Font)Project.FindAsset( AssetType.FONT, Project.GUIManager.DefaultFontName );
         if ( font != null )
         {
-          Project.GUIManager.DefaultFont = font.XFont;
+          Project.GUIManager.DefaultFont = new DecentForms.FontX( font.XFont );
         }
       }
     }
@@ -780,7 +782,7 @@ namespace AssetStudio
           var font = (Assets.Font)Project.FindAsset( AssetType.FONT, Project.GUIManager.DefaultFontName );
           if ( font != null )
           {
-            Project.GUIManager.DefaultFont = font.XFont;
+            Project.GUIManager.DefaultFont = new DecentForms.FontX( font.XFont );
           }
         }
         if ( ElementGroup.HasAttribute( "CustomClasses" ) )
@@ -798,224 +800,224 @@ namespace AssetStudio
         }
         if ( ElementGroup.HasAttribute( "EdgeTopLeft" ) )
         {
-          Project.GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_TOP_LEFT] = ElementGroup.Attribute( "EdgeTopLeft" );
+          Project.GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_TOP_LEFT] = ElementGroup.Attribute( "EdgeTopLeft" );
         }
         if ( ElementGroup.HasAttribute( "EdgeTop" ) )
         {
-          Project.GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_TOP] = ElementGroup.Attribute( "EdgeTop" );
+          Project.GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_TOP] = ElementGroup.Attribute( "EdgeTop" );
         }
         if ( ElementGroup.HasAttribute( "EdgeTopRight" ) )
         {
-          Project.GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_TOP_RIGHT] = ElementGroup.Attribute( "EdgeTopRight" );
+          Project.GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_TOP_RIGHT] = ElementGroup.Attribute( "EdgeTopRight" );
         }
         if ( ElementGroup.HasAttribute( "EdgeLeft" ) )
         {
-          Project.GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_LEFT] = ElementGroup.Attribute( "EdgeLeft" );
+          Project.GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_LEFT] = ElementGroup.Attribute( "EdgeLeft" );
         }
         if ( ElementGroup.HasAttribute( "EdgeRight" ) )
         {
-          Project.GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_RIGHT] = ElementGroup.Attribute( "EdgeRight" );
+          Project.GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_RIGHT] = ElementGroup.Attribute( "EdgeRight" );
         }
         if ( ElementGroup.HasAttribute( "EdgeBottomLeft" ) )
         {
-          Project.GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_BOTTOM_LEFT] = ElementGroup.Attribute( "EdgeBottomLeft" );
+          Project.GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_BOTTOM_LEFT] = ElementGroup.Attribute( "EdgeBottomLeft" );
         }
         if ( ElementGroup.HasAttribute( "EdgeBottom" ) )
         {
-          Project.GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_BOTTOM] = ElementGroup.Attribute( "EdgeBottom" );
+          Project.GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_BOTTOM] = ElementGroup.Attribute( "EdgeBottom" );
         }
         if ( ElementGroup.HasAttribute( "EdgeBottomRight" ) )
         {
-          Project.GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.EDGE_BOTTOM_RIGHT] = ElementGroup.Attribute( "EdgeBottomRight" );
+          Project.GUIManager.TextureSectionNames[(int)DecentForms.SectionType.EDGE_BOTTOM_RIGHT] = ElementGroup.Attribute( "EdgeBottomRight" );
         }
         if ( ElementGroup.HasAttribute( "Background" ) )
         {
-          Project.GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.BACKGROUND] = ElementGroup.Attribute( "Background" );
+          Project.GUIManager.TextureSectionNames[(int)DecentForms.SectionType.BACKGROUND] = ElementGroup.Attribute( "Background" );
         }
 
         if ( ElementGroup.HasAttribute( "SunkenEdgeTopLeft" ) )
         {
-          Project.GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_TOP_LEFT] = ElementGroup.Attribute( "SunkenEdgeTopLeft" );
+          Project.GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_TOP_LEFT] = ElementGroup.Attribute( "SunkenEdgeTopLeft" );
         }
         if ( ElementGroup.HasAttribute( "SunkenEdgeTop" ) )
         {
-          Project.GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_TOP] = ElementGroup.Attribute( "SunkenEdgeTop" );
+          Project.GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_TOP] = ElementGroup.Attribute( "SunkenEdgeTop" );
         }
         if ( ElementGroup.HasAttribute( "SunkenEdgeTopRight" ) )
         {
-          Project.GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_TOP_RIGHT] = ElementGroup.Attribute( "SunkenEdgeTopRight" );
+          Project.GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_TOP_RIGHT] = ElementGroup.Attribute( "SunkenEdgeTopRight" );
         }
         if ( ElementGroup.HasAttribute( "SunkenEdgeLeft" ) )
         {
-          Project.GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_LEFT] = ElementGroup.Attribute( "SunkenEdgeLeft" );
+          Project.GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_LEFT] = ElementGroup.Attribute( "SunkenEdgeLeft" );
         }
         if ( ElementGroup.HasAttribute( "SunkenEdgeRight" ) )
         {
-          Project.GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_RIGHT] = ElementGroup.Attribute( "SunkenEdgeRight" );
+          Project.GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_RIGHT] = ElementGroup.Attribute( "SunkenEdgeRight" );
         }
         if ( ElementGroup.HasAttribute( "SunkenEdgeBottomLeft" ) )
         {
-          Project.GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_BOTTOM_LEFT] = ElementGroup.Attribute( "SunkenEdgeBottomLeft" );
+          Project.GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_LEFT] = ElementGroup.Attribute( "SunkenEdgeBottomLeft" );
         }
         if ( ElementGroup.HasAttribute( "SunkenEdgeBottom" ) )
         {
-          Project.GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_BOTTOM] = ElementGroup.Attribute( "SunkenEdgeBottom" );
+          Project.GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_BOTTOM] = ElementGroup.Attribute( "SunkenEdgeBottom" );
         }
         if ( ElementGroup.HasAttribute( "SunkenEdgeBottomRight" ) )
         {
-          Project.GUIManager.TextureSectionNames[(int)GUI.GUIConstants.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT] = ElementGroup.Attribute( "SunkenEdgeBottomRight" );
+          Project.GUIManager.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT] = ElementGroup.Attribute( "SunkenEdgeBottomRight" );
         }
 
         if ( ElementGroup.HasAttribute( "CustomSection.ArrowUp" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_UP] = ElementGroup.Attribute( "CustomSection.ArrowUp" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_UP, ElementGroup.Attribute( "CustomSection.ArrowUp" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.ArrowUpMouseOver" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_UP_MOUSEOVER] = ElementGroup.Attribute( "CustomSection.ArrowUpMouseOver" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_UP_MOUSEOVER, ElementGroup.Attribute( "CustomSection.ArrowUpMouseOver" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.ArrowUpPushed" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_UP_PUSHED] = ElementGroup.Attribute( "CustomSection.ArrowUpPushed" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_UP_PUSHED, ElementGroup.Attribute( "CustomSection.ArrowUpPushed" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.ArrowUpDisabled" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_UP_DISABLED] = ElementGroup.Attribute( "CustomSection.ArrowUpDisabled" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_UP_DISABLED, ElementGroup.Attribute( "CustomSection.ArrowUpDisabled" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.ArrowDown" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_DOWN] = ElementGroup.Attribute( "CustomSection.ArrowDown" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_DOWN, ElementGroup.Attribute( "CustomSection.ArrowDown" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.ArrowDownMouseOver" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_DOWN_MOUSEOVER] = ElementGroup.Attribute( "CustomSection.ArrowDownMouseOver" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_DOWN_MOUSEOVER, ElementGroup.Attribute( "CustomSection.ArrowDownMouseOver" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.ArrowDownPushed" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_DOWN_PUSHED] = ElementGroup.Attribute( "CustomSection.ArrowDownPushed" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_DOWN_PUSHED, ElementGroup.Attribute( "CustomSection.ArrowDownPushed" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.ArrowDownDisabled" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_DOWN_DISABLED] = ElementGroup.Attribute( "CustomSection.ArrowDownDisabled" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_DOWN_DISABLED, ElementGroup.Attribute( "CustomSection.ArrowDownDisabled" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.ArrowLeft" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_LEFT] = ElementGroup.Attribute( "CustomSection.ArrowLeft" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_LEFT, ElementGroup.Attribute( "CustomSection.ArrowLeft" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.ArrowLeftMouseOver" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_LEFT_MOUSEOVER] = ElementGroup.Attribute( "CustomSection.ArrowLeftMouseOver" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_LEFT_MOUSEOVER, ElementGroup.Attribute( "CustomSection.ArrowLeftMouseOver" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.ArrowLeftPushed" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_LEFT_PUSHED] = ElementGroup.Attribute( "CustomSection.ArrowLeftPushed" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_LEFT_PUSHED, ElementGroup.Attribute( "CustomSection.ArrowLeftPushed" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.ArrowLeftDisabled" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_LEFT_DISABLED] = ElementGroup.Attribute( "CustomSection.ArrowLeftDisabled" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_LEFT_DISABLED, ElementGroup.Attribute( "CustomSection.ArrowLeftDisabled" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.ArrowRight" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_RIGHT] = ElementGroup.Attribute( "CustomSection.ArrowRight" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_RIGHT, ElementGroup.Attribute( "CustomSection.ArrowRight" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.ArrowRightMouseOver" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_RIGHT_MOUSEOVER] = ElementGroup.Attribute( "CustomSection.ArrowRightMouseOver" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_RIGHT_MOUSEOVER, ElementGroup.Attribute( "CustomSection.ArrowRightMouseOver" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.ArrowRightPushed" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_RIGHT_PUSHED] = ElementGroup.Attribute( "CustomSection.ArrowRightPushed" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_RIGHT_PUSHED, ElementGroup.Attribute( "CustomSection.ArrowRightPushed" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.ArrowRightDisabled" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.ARROW_RIGHT_DISABLED] = ElementGroup.Attribute( "CustomSection.ArrowRightDisabled" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_RIGHT_DISABLED, ElementGroup.Attribute( "CustomSection.ArrowRightDisabled" ) );
         }
 
         if ( ElementGroup.HasAttribute( "CustomSection.Button" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.BUTTON] = ElementGroup.Attribute( "CustomSection.Button" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.BUTTON, ElementGroup.Attribute( "CustomSection.Button" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.ButtonMouseOver" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.BUTTON_MOUSEOVER] = ElementGroup.Attribute( "CustomSection.ButtonMouseOver" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.BUTTON_MOUSEOVER, ElementGroup.Attribute( "CustomSection.ButtonMouseOver" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.ButtonPushed" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.BUTTON_PUSHED] = ElementGroup.Attribute( "CustomSection.ButtonPushed" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.BUTTON_PUSHED, ElementGroup.Attribute( "CustomSection.ButtonPushed" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.ButtonDisabled" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.BUTTON_DISABLED] = ElementGroup.Attribute( "CustomSection.ButtonDisabled" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.BUTTON_DISABLED, ElementGroup.Attribute( "CustomSection.ButtonDisabled" ) );
         }
 
         if ( ElementGroup.HasAttribute( "CustomSection.CheckboxCheck" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.CHECKBOX_CHECK] = ElementGroup.Attribute( "CustomSection.CheckboxCheck" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.CHECKBOX_CHECK, ElementGroup.Attribute( "CustomSection.CheckboxCheck" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.CheckboxChecked" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.CHECKBOX_CHECKED] = ElementGroup.Attribute( "CustomSection.CheckboxChecked" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.CHECKBOX_CHECKED, ElementGroup.Attribute( "CustomSection.CheckboxChecked" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.CheckboxUnchecked" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.CHECKBOX_UNCHECKED] = ElementGroup.Attribute( "CustomSection.CheckboxUnchecked" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.CHECKBOX_UNCHECKED, ElementGroup.Attribute( "CustomSection.CheckboxUnchecked" ) );
         }
 
         if ( ElementGroup.HasAttribute( "CustomSection.ComboButton" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.COMBO_BUTTON] = ElementGroup.Attribute( "CustomSection.ComboButton" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.COMBO_BUTTON, ElementGroup.Attribute( "CustomSection.ComboButton" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.RadioButtonChecked" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.RADIOBUTTON_CHECKED] = ElementGroup.Attribute( "CustomSection.RadioButtonChecked" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.RADIOBUTTON_CHECKED, ElementGroup.Attribute( "CustomSection.RadioButtonChecked" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.RadioButtonUnchecked" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.RADIOBUTTON_UNCHECKED] = ElementGroup.Attribute( "CustomSection.RadioButtonUnchecked" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.RADIOBUTTON_UNCHECKED, ElementGroup.Attribute( "CustomSection.RadioButtonUnchecked" ) );
         }
 
         if ( ElementGroup.HasAttribute( "CustomSection.Slider" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.SLIDER] = ElementGroup.Attribute( "CustomSection.Slider" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER, ElementGroup.Attribute( "CustomSection.Slider" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.Slider.Top" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.SLIDER_TOP] = ElementGroup.Attribute( "CustomSection.Slider.Top" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER_TOP, ElementGroup.Attribute( "CustomSection.Slider.Top" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.Slider.VCenter" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.SLIDER_VCENTER] = ElementGroup.Attribute( "CustomSection.Slider.VCenter" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER_VCENTER, ElementGroup.Attribute( "CustomSection.Slider.VCenter" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.Slider.Bottom" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.SLIDER_BOTTOM] = ElementGroup.Attribute( "CustomSection.Slider.Bottom" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER_BOTTOM, ElementGroup.Attribute( "CustomSection.Slider.Bottom" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.Slider.Left" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.SLIDER_LEFT] = ElementGroup.Attribute( "CustomSection.Slider.Left" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER_LEFT, ElementGroup.Attribute( "CustomSection.Slider.Left" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.Slider.HCenter" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.SLIDER_HCENTER] = ElementGroup.Attribute( "CustomSection.Slider.HCenter" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER_HCENTER, ElementGroup.Attribute( "CustomSection.Slider.HCenter" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.Slider.Right" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.SLIDER_RIGHT] = ElementGroup.Attribute( "CustomSection.Slider.Right" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER_RIGHT, ElementGroup.Attribute( "CustomSection.Slider.Right" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.ToggleMinus" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.TOGGLE_MINUS] = ElementGroup.Attribute( "CustomSection.ToggleMinus" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.TOGGLE_MINUS, ElementGroup.Attribute( "CustomSection.ToggleMinus" ) );
         }
         if ( ElementGroup.HasAttribute( "CustomSection.TogglePlus" ) )
         {
-          Project.GUIManager.CustomTextureSectionNames[GUI.GUIConstants.CustomTextureSections.TOGGLE_PLUS] = ElementGroup.Attribute( "CustomSection.TogglePlus" );
+          Project.GUIManager.SetCustomTextureSectionName( DecentForms.CustomTextureSections.TOGGLE_PLUS, ElementGroup.Attribute( "CustomSection.TogglePlus" ) );
         }
 
         for ( int i = 0; i < Project.GUIManager.Color.Length; ++i )
         {
-          if ( ElementGroup.HasAttribute( "Color." + ( (GUI.GUIConstants.ColorIndex)i ).ToString() ) )
+          if ( ElementGroup.HasAttribute( "Color." + ( (DecentForms.ColorIndex)i ).ToString() ) )
           {
-            uint color = GR.Convert.ToU32( ElementGroup.Attribute( "Color." + ( (GUI.GUIConstants.ColorIndex)i ).ToString() ), 16 );
+            uint color = GR.Convert.ToU32( ElementGroup.Attribute( "Color." + ( (DecentForms.ColorIndex)i ).ToString() ), 16 );
             Project.GUIManager.Color[i] = color;
           }
         }
@@ -1036,7 +1038,8 @@ namespace AssetStudio
           {
             continue;
           }
-          System.Windows.Forms.TreeNode   GroupNode = assetItem.m_Node;
+
+          var GroupNode = assetItem.m_Node;
           AItem.m_Node = GroupNode.Nodes.Add( AItem.Name );
           AItem.m_Node.Tag = AItem;
 
@@ -1045,15 +1048,35 @@ namespace AssetStudio
 
           if ( assetItem.Type == AssetType.GUI_COMPONENT )
           {
-            ( (Assets.GUIElement)assetItem ).AddChild( (Assets.GUIElement)AItem );
-            ( (Assets.GUIElement)assetItem ).Component.AddChild( ( (Assets.GUIElement)AItem ).Component );
+            var guiElement = (Assets.GUIElement)AItem;
+            var parentElement = (Assets.GUIElement)assetItem;
+
+            parentElement.AddChild( guiElement );
+            parentElement.Component.Controls.Add( guiElement.Component );
+
+            // add child controls created implicitly by the component
+            foreach ( var child in guiElement.Component.Controls )
+            {
+              if ( child.IsHiddenInDesigner )
+              {
+                continue;
+              }
+              var childElement = new GUIElement();
+              childElement.Component = child;
+              childElement.ComponentClass = ( (DecentForms.ControlClassAttribute)child.GetType().GetCustomAttributes( typeof( DecentForms.ControlClassAttribute ), true )[0] ).ClassName;
+
+              var newChildNode = new TreeNode( child.Name );
+              newChildNode.Tag = childElement;
+              AItem.m_Node.Nodes.Add( newChildNode );
+              childElement.m_Node = newChildNode;
+
+              guiElement.AddChild( childElement );
+              childElement.Project = guiElement.Project;
+            }
           }
-
-          AItem.OnProjectLoadComplete();
-
           // process childs
           ReadRecursiveElements( AItem, elementChild );
-          //GroupNode.Expand();
+          AItem.OnProjectLoadComplete();
         }
       }
 
@@ -1153,6 +1176,11 @@ namespace AssetStudio
       AssetStudio.Assets.GUIElement guiElement = new AssetStudio.Assets.GUIElement();
 
       guiElement.Component = Project.GUIManager.CreateComponent( GUIClass );
+      if ( guiElement.Component == null )
+      {
+        MessageBox.Show( "Unknown GUI Component class: " + GUIClass, "Could not create component!" );
+        return null;
+      }
       guiElement.ComponentClass = GUIClass;
       guiElement.Project = Project;
       guiElement.Component.Width = 20;
@@ -1168,14 +1196,14 @@ namespace AssetStudio
           guiParent = _Project.AssetTree.SelectedNode.Parent.Tag as AssetStudio.Assets.GUIElement;
           if ( guiParent != null )
           {
-            if ( guiParent.Component is GUITabControl )
+            if ( guiParent.Component is DecentForms.TabControl )
             {
-              var tab = guiParent.Component as GUITabControl;
+              var tab = guiParent.Component as DecentForms.TabControl;
               if ( tab.SelectedTabIndex == -1 )
               {
                 return null;
               }
-              tab.Tabs[tab.SelectedTabIndex].AddChild( guiElement.Component );
+              tab.Tabs[tab.SelectedTabIndex].Controls.Add( guiElement.Component );
             }
           }
         }
@@ -1183,11 +1211,27 @@ namespace AssetStudio
       }
       guiParent.AddChild( guiElement );
 
-      guiParent.Component.AddChild( guiElement.Component );
+      guiParent.Component.Controls.Add( guiElement.Component );
 
-      TreeNode  newNode = new TreeNode( ElementName );
+      var newNode = new TreeNode( ElementName );
       newNode.Tag = guiElement;
       guiElement.m_Node = newNode;
+
+      // auto-add implicit created childs
+      foreach ( var child in guiElement.Component.Controls )
+      {
+        var childElement = new GUIElement();
+        childElement.Component      = child;
+        childElement.ComponentClass = ( (DecentForms.ControlClassAttribute)child.GetType().GetCustomAttributes( typeof( DecentForms.ControlClassAttribute ), true )[0] ).ClassName;
+
+        var newChildNode = new TreeNode( child.Name );
+        newChildNode.Tag = childElement;
+        newNode.Nodes.Add( newChildNode );
+        childElement.m_Node = newChildNode;
+
+        guiElement.AddChild( childElement );
+        childElement.Project = guiElement.Project;
+      }
 
       _Project.AssetTree.SelectedNode.Nodes.Add( newNode );
       _Project.AssetTree.SelectNode( newNode );
@@ -1224,7 +1268,7 @@ namespace AssetStudio
       _Project.AssetTree.Nodes.Remove( Node );
       _Project.AssetTree.SelectedNodes.Remove( Node );
       if ( ( parentNode.Level == 1 )
-      &&   ( parentNode.Nodes.Count == 0 ) )
+      && ( parentNode.Nodes.Count == 0 ) )
       {
         _Project.AssetTree.Nodes.Remove( parentNode );
       }
@@ -1494,12 +1538,12 @@ namespace AssetStudio
 
 
 
-    private bool HasTabControlInAncestry( TreeNode node, out GUITabControl tab, out int tabIndex )
+    private bool HasTabControlInAncestry( TreeNode node, out DecentForms.TabControl tab, out int tabIndex )
     {
       var curNode = node;
       var prevNode = node;
-      tab       = null;
-      tabIndex  = -1;
+      tab = null;
+      tabIndex = -1;
 
       while ( curNode.Parent != null )
       {
@@ -1512,10 +1556,10 @@ namespace AssetStudio
         if ( item is GUIElement )
         {
           var element = item as GUIElement;
-          if ( element.Component is GUITabControl )
+          if ( element.Component is DecentForms.TabControl )
           {
-            tab       = element.Component as GUITabControl;
-            tabIndex  = tab.Tabs.IndexOf( ( (GUIElement)(Assets.Item)prevNode.Tag ).Component );
+            tab = element.Component as DecentForms.TabControl;
+            tabIndex = tab.Tabs.IndexOf( ( (GUIElement)(Assets.Item)prevNode.Tag ).Component );
             return true;
           }
         }
@@ -1565,6 +1609,34 @@ namespace AssetStudio
       }
     }
 
+
+
+    private void contextMenuAssets_Opening( object sender, CancelEventArgs e )
+    {
+      contextMenuAssets.Items.Clear();  
+
+      if ( ( Project.m_ContextNode == null )
+      ||   ( Project.m_ContextNode.Level <= 2 ) )
+      {
+        e.Cancel = true;
+        return;
+      }
+
+      if ( ( Project.m_ContextNode != null )
+      &&   ( Project.m_CurrentItem != null )
+      &&   ( Project.m_CurrentItem.Type == AssetType.GUI_COMPONENT ) )
+      {
+        var node = Project.m_CurrentItem.m_Node;
+        if ( node.PrevNode != null )
+        {
+          contextMenuAssets.Items.Add( "Move Up" );
+        }
+        if ( node.NextNode != null )
+        {
+          contextMenuAssets.Items.Add( "Move Down" );
+        }
+      }
+    }
 
 
   }

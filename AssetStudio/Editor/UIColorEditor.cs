@@ -1,4 +1,6 @@
-﻿using System;
+﻿using AssetStudio.AssetProps;
+using AssetStudio.PropertyGrid;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Text;
@@ -6,74 +8,55 @@ using System.Windows.Forms;
 
 namespace AssetStudio.Editor
 {
-  public class UIColorEditor : System.Drawing.Design.UITypeEditor
+  public class UIColorEditor : PropertyEditorBase
   {
-    public override void PaintValue( System.Drawing.Design.PaintValueEventArgs e )
+    protected AssetPropsContext           _context = null;
+
+
+
+    public override bool CustomPaintAvailable
     {
-      if ( e.Value == null )
+      get
       {
-        System.Drawing.Brush brush = new System.Drawing.SolidBrush( System.Drawing.SystemColors.AppWorkspace );
-        e.Graphics.FillRectangle( brush, e.Bounds );
-        brush.Dispose();
-      }
-      else
-      {
-        System.Drawing.Brush brush = new System.Drawing.SolidBrush( (System.Drawing.Color)e.Value );
-        e.Graphics.FillRectangle( brush, e.Bounds );
-        brush.Dispose();
+        return true;
       }
     }
 
-    public override bool GetPaintValueSupported( ITypeDescriptorContext context )
+
+
+    public override void PaintValue( PaintValueArgs e )
     {
-      return true;
+      var color = (System.Drawing.Color)e.Value;
+
+      e.Graphics.FillRectangle( new System.Drawing.SolidBrush( color ), e.Bounds );
+      e.DisplayText = $"#{color.A:X2}{color.R:X2}{color.G:X2}{color.B:X2}";
     }
 
-    public override System.Drawing.Design.UITypeEditorEditStyle GetEditStyle( ITypeDescriptorContext context )
-    {
-      if ( context != null )
-      {
-        return System.Drawing.Design.UITypeEditorEditStyle.Modal;
-      }
-      return System.Drawing.Design.UITypeEditorEditStyle.None;
-    }
 
-    [RefreshProperties( RefreshProperties.All )]
-    public override object EditValue( ITypeDescriptorContext context, IServiceProvider provider, object value )
-    {
-      if ( context == null || provider == null || context.Instance == null )
-      {
-        return base.EditValue( provider, value );
-      }
 
-      AssetProject  project = (AssetProject)( ( (Flobbster.Windows.Forms.PropertyTable)context.Instance ).UserData );
+    public override object EditValue( PropertyGrid.CustomPropertyGrid.CustomPropertyGridStartEditorEventArgs args )
+    {
+      _context = (AssetPropsContext)args.Tag;
+      _context.Property = args.Property;
 
       uint  startColor = 0xffffffff;
-      if ( value != null )
+      if ( args.Value != null )
       {
-        startColor = (uint)( (System.Drawing.Color)value ).ToArgb();
+        startColor = (uint)( (System.Drawing.Color)args.Value ).ToArgb();
       }
       var colDlg = new ColorPicker( startColor );
       if ( colDlg.ShowDialog() == DialogResult.OK )
       {
-        return System.Drawing.Color.FromArgb( (int)colDlg.SelectedColor );
-      }
-      /*
-      System.Windows.Forms.ColorDialog    colDlg = new ColorDialog();
+        var newColor = System.Drawing.Color.FromArgb( (int)colDlg.SelectedColor );
 
-      if ( value != null )
-      {
-        colDlg.Color = (System.Drawing.Color)value;
+        _context.Property.Value = newColor;
+        _context.PropsDialog.OnChangeValue( _context, newColor );
+        return _context.Property.Value;
       }
-      colDlg.FullOpen = true;
-      colDlg.SolidColorOnly = false;
-
-      if ( colDlg.ShowDialog() == DialogResult.OK )
-      {
-        return colDlg.Color;
-      }*/
-      return value;
+      return args.Value;
     }
+
+
 
   }
 

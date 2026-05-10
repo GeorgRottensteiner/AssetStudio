@@ -2,10 +2,18 @@
 
 namespace DecentForms
 {
+  [ControlClass( "MenuButton" )]
   public class MenuButton : Button
   {
     private bool _ShowDropDownArrow = true;
     private bool _ShowSplitBar      = false;
+
+
+
+    public MenuButton( GUIManager manager ) : base( manager )
+    {
+      Flags = ComponentFlagType.TAB_STOP;
+    }
 
 
     /*
@@ -114,7 +122,7 @@ namespace DecentForms
 
       if ( ShowDropDownArrow )
       {
-        Renderer.DrawArrowDown( arrowX, arrowY, 8, 4, Enabled );
+        Renderer.DrawImage( GUIManager.GetSystemImage( SystemImage.ARROW_DOWN )!, arrowX, arrowY );//, 8, 4, Enabled );
       }
 
       if ( ShowSplitBar )

@@ -2,12 +2,13 @@
 using System.Collections.Generic;
 using System.Windows.Forms;
 using System.Text;
+using AssetStudio.PropertyGrid;
 
 namespace AssetStudio.Editor
 {
   public class UIBrowseFontEditor : Editor.UIBrowseGenericListEditor
   {
-    protected override void AddItemsToList( AssetProject project, AssetStudio.Assets.Item currentItem, ref ListBox list )
+    protected override void AddItemsToList( AssetProject project, AssetStudio.Assets.Item currentItem, ListBox list )
     {
       if ( project.Items.ContainsKey( AssetType.FONT ) )
       {
@@ -17,6 +18,8 @@ namespace AssetStudio.Editor
         }
       }
     }
+
+
   }
 
 }

@@ -1,6 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net8.0-windows7.0</TargetFramework>
+    <TargetFramework>net10.0-windows7.0</TargetFramework>
     <OutputType>WinExe</OutputType>
     <IsWebBootstrapper>false</IsWebBootstrapper>
     <PublishUrl>publish\</PublishUrl>
@@ -17,7 +17,7 @@
     <ApplicationVersion>1.0.0.%2a</ApplicationVersion>
     <UseApplicationTrust>false</UseApplicationTrust>
     <BootstrapperEnabled>true</BootstrapperEnabled>
-    <ApplicationIcon>brick.ico</ApplicationIcon>
+    <ApplicationIcon>res\brick.ico</ApplicationIcon>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <UseWindowsForms>true</UseWindowsForms>
     <UseWPF>true</UseWPF>
@@ -35,116 +35,30 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="GUI\**" />
+    <EmbeddedResource Remove="GUI\**" />
+    <None Remove="GUI\**" />
+    <Page Remove="GUI\**" />
+  </ItemGroup>
+  <ItemGroup>
     <Reference Include="CommonSharpLib">
       <HintPath>ExternalLibs\CommonSharpLib.dll</HintPath>
+    </Reference>
+    <Reference Include="XtremeManaged">
+      <HintPath>ExternalLibs\XtremeManaged.dll</HintPath>
     </Reference>
     <Reference Update="System.Core">
       <RequiredTargetFramework>3.5</RequiredTargetFramework>
     </Reference>
-    <Reference Include="XtremeManaged, Version=1.0.7362.21002, Culture=neutral, processorArchitecture=x86">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>ExternalLibs\XtremeManaged.dll</HintPath>
-    </Reference>
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="P:\Common#\Collections\Map.cs">
-      <Link>Common\Map.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\Collections\MultiMap.cs">
-      <Link>Common\MultiMap.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\Collections\Set.cs">
-      <Link>Common\Set.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\debug\debug.cs">
-      <Link>Common\debug.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\Forms\FastPictureBox.cs">
-      <Link>Common\FastPictureBox.cs</Link>
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="P:\Common#\Forms\ImageListbox.cs">
-      <Link>Common\ImageListbox.cs</Link>
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="P:\Common#\Forms\MultiSelectTreeview.cs">
-      <Link>Common\MultiSelectTreeview.cs</Link>
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="P:\Common#\Forms\ScrollablePanel.cs">
-      <Link>Common\ScrollablePanel.cs</Link>
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="P:\Common#\Forms\WindowStateManager.cs">
-      <Link>Common\WindowStateManager.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\Game\TileLayer.cs">
-      <Link>Common\TileLayer.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\Imaging\FastImage.cs">
-      <Link>Common\FastImage.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\Imaging\IImage.cs">
-      <Link>Common\IImage.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\Imaging\MemoryImage.cs">
-      <Link>Common\MemoryImage.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\IO\BinaryReader.cs">
-      <Link>Common\BinaryReader.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\IO\BinaryWriter.cs">
-      <Link>Common\BinaryWriter.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\IO\File.cs">
-      <Link>Common\File.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\IO\FileChunk.cs">
-      <Link>Common\FileChunk.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\IO\IReader.cs">
-      <Link>Common\IReader.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\IO\IWriter.cs">
-      <Link>Common\IWriter.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\IO\MemoryReader.cs">
-      <Link>Common\MemoryReader.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\Math\Plane.cs">
-      <Link>Common\Plane.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\Math\Point.cs">
-      <Link>Common\Point.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\Memory\ByteBuffer.cs">
-      <Link>Common\ByteBuffer.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\Misc\GenericHelper.cs">
-      <Link>Common\GenericHelper.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\Misc\Misc.cs">
-      <Link>Common\Misc.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\Misc\OS.cs" Link="Common\OS.cs" />
-    <Compile Include="P:\Common#\String\Convert.cs">
-      <Link>Common\Convert.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\String\Path.cs">
-      <Link>Common\Path.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\String\StringExtension.cs">
-      <Link>Common\StringExtension.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\String\Textbase.cs">
-      <Link>Common\Textbase.cs</Link>
-    </Compile>
-    <Compile Include="P:\Common#\String\XML.cs">
-      <Link>Common\XML.cs</Link>
-    </Compile>
     <None Include="..\.editorconfig">
       <Link>.editorconfig</Link>
     </None>
+    <Compile Update="CustomPropertyDescriptor.cs" />
+    <Compile Update="Editor\AnchorEditor.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Update="FormTilesetImportImageSets.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -180,7 +94,7 @@
     </BootstrapperPackage>
   </ItemGroup>
   <ItemGroup>
-    <Content Include="brick.ico" />
+    <Content Include="res\brick.ico" />
     <Content Include="DX8Renderer.dll">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
@@ -188,17 +102,14 @@
     <Content Include="vector.netmodule">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="XtremeManaged.dll">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="DockPanelSuite.ThemeVS2005" Version="3.1.0" />
+    <PackageReference Include="DockPanelSuite.ThemeVS2005" Version="3.1.1" />
     <PackageReference Include="Microsoft.DotNet.UpgradeAssistant.Extensions.Default.Analyzers" Version="0.4.421302">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="DockPanelSuite" Version="3.1.0" />
-    <PackageReference Include="Microsoft.Windows.Compatibility" Version="8.0.0" />
+    <PackageReference Include="DockPanelSuite" Version="3.1.1" />
+    <PackageReference Include="Microsoft.Windows.Compatibility" Version="10.0.1" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="AssetProps\AssetProps.Designer.cs" />
@@ -206,32 +117,52 @@
     <Compile Remove="AssetProps\GUIProps.Designer.cs" />
     <Compile Remove="AssetProps\ImageProps.Designer.cs" />
     <Compile Remove="AssetProps\ImageSectionProps.Designer.cs" />
-    <Compile Remove="AssetProps\MeshProps.Designer.cs" />
     <Compile Remove="AssetProps\OldSoundProps.cs" />
     <Compile Remove="AssetProps\TextbaseProps.Designer.cs" />
     <Compile Remove="Assets\AssetGUIScreen.cs" />
     <Compile Remove="Assets\AssetImage.cs" />
     <Compile Remove="Assets\AssetImageSection.cs" />
     <Compile Remove="Assets\AssetItem.cs" />
+    <Compile Remove="Assets\GUIElementOrig.cs" />
     <Compile Remove="Assets\GUIScreen.cs" />
     <Compile Remove="Assets\LayeredMap.cs" />
     <Compile Remove="Assets\Layer\Layerbase.cs" />
     <Compile Remove="Assets\Layer\TileLayer.cs" />
     <Compile Remove="DXPanel.Designer.cs" />
-    <Compile Remove="GUI\GUIButton.cs" />
-    <Compile Remove="GUI\GUIDialog.cs" />
     <EmbeddedResource Remove="AssetProps\OldSoundProps.resx" />
   </ItemGroup>
   <ItemGroup>
     <None Remove="DX8Renderer.dll" />
     <None Remove="vector.netmodule" />
-    <None Remove="XtremeManaged.dll" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="P:\Common#\Forms\FastPictureBox.cs" Link="Common\FastPictureBox.cs" />
+    <Compile Include="P:\Common#\Forms\ImageListbox.cs" Link="Common\ImageListbox.cs" />
+    <Compile Include="P:\Common#\Forms\ListViewItemComparer.cs" Link="Common\ListViewItemComparer.cs" />
+    <Compile Include="P:\Common#\Forms\MultiSelectTreeview.cs" Link="Common\MultiSelectTreeview.cs" />
+    <Compile Include="P:\Common#\Forms\ScrollablePanel.cs" Link="Common\ScrollablePanel.cs" />
+    <Compile Include="P:\Common#\Forms\Util.cs" Link="Common\Util.cs" />
+    <Compile Include="P:\Common#\Forms\WindowStateManager.cs" Link="Common\WindowStateManager.cs" />
+    <Compile Include="P:\Common#\Imaging\FastImage.cs" Link="Common\FastImage.cs" />
+    <Compile Include="P:\Common#\Imaging\IImage.cs" Link="Common\IImage.cs" />
+    <Compile Include="P:\Common#\Imaging\MemoryImage.cs" Link="Common\MemoryImage.cs" />
+    <Compile Include="P:\Common#\Math\Plane.cs" Link="Common\Plane.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DecentForms.Base\DecentForms.Base.csproj" />
+    <ProjectReference Include="..\DecentForms.Xtreme\DecentForms.Xtreme.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Update="Arial14.igf">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="ExternalLibs\CommonSharpLib.dll">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="ExternalLibs\DX8Renderer.dll">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="ExternalLibs\vector.netmodule">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

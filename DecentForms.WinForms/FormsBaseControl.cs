@@ -1,4 +1,5 @@
-﻿using System.Runtime.InteropServices;
+﻿using System.ComponentModel;
+using System.Runtime.InteropServices;
 
 
 
@@ -112,6 +113,11 @@ namespace DecentForms
                                   ASYNCWINDOWPOS = 0x4000;
     }
 
+
+
+#if NET10_0_OR_GREATER
+    [DesignerSerializationVisibility( DesignerSerializationVisibility.Content )]
+#endif
     public BorderStyle BorderStyle
     {
       get

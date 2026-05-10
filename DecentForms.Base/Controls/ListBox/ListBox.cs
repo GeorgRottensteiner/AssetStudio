@@ -1,9 +1,13 @@
-﻿namespace DecentForms
+﻿using GR.Strings;
+using System.ComponentModel;
+
+namespace DecentForms
 {
+  [ControlClass( "Listbox" )]
   public partial class ListBox : Control
   {
-    private VScrollBar    _ScrollBar = new VScrollBar();
-    private HScrollBar    _ScrollBarH = new HScrollBar();
+    private VScrollBar    _ScrollBar;
+    private HScrollBar    _ScrollBarH;
     private bool          _ScrollAlwaysVisible = false;
     private int           _MouseOverItem = -1;
     private int           _SelectedIndex = -1;
@@ -15,14 +19,19 @@
 
 
 
-    public ListBox()
+    public ListBox( GUIManager manager ) : base( manager )
     {
+      _ScrollBar        = new VScrollBar( manager);
+      _ScrollBar.IsHiddenInDesigner = true;
+      _ScrollBarH       = new HScrollBar( manager );
+      _ScrollBarH.IsHiddenInDesigner = true;
+
       SelectedIndices   = new ListBoxItemIndexCollection( this );
       SelectedItems     = new ListBoxSelectedItemCollection( this );
       Items             = new ListBoxItemCollection( this );
 
       BorderStyle       = BorderStyle.SUNKEN;
-
+      Flags             = ComponentFlagType.TAB_STOP;
       
 
       Controls.Add( _ScrollBar );
@@ -49,6 +58,7 @@
 
 
 
+    public int ItemWidth { get; set; } = -1;
     public int ItemHeight { get; set; } = 15;
     public ListBoxItemCollection          Items { get; private set; }
     public ListBoxItemIndexCollection     SelectedIndices { get; private set; }
@@ -644,6 +654,41 @@
       _CachedMaxItemWidth = -1;
       UpdateScrollbarState();
       Invalidate();
+    }
+
+
+
+    public override bool ParseFromXML( XMLElement elementAsset )
+    {
+      if ( !base.ParseFromXML( elementAsset ) )
+      {
+        return false;
+      }
+
+      if ( elementAsset.HasAttribute( "ItemWidth" ) )
+      {
+        ItemWidth = GR.Convert.ToI32( elementAsset.Attribute( "ItemWidth" ) );
+      }
+      if ( elementAsset.HasAttribute( "ItemHeight" ) )
+      {
+        ItemHeight = GR.Convert.ToI32( elementAsset.Attribute( "ItemHeight" ) );
+      }
+      return true;
+    }
+
+
+
+    public override void PropertiesToXML( XMLElement xmlComponent )
+    {
+      if ( ItemWidth != 0 )
+      {
+        xmlComponent.AddAttribute( "ItemWidth", ItemWidth.ToString() );
+      }
+      if ( ItemHeight != 12 )
+      {
+        xmlComponent.AddAttribute( "ItemHeight", ItemHeight.ToString() );
+      }
+      base.PropertiesToXML( xmlComponent );
     }
 
 

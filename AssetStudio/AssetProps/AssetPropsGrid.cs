@@ -5,39 +5,75 @@ using System.Drawing;
 using System.Data;
 using System.Text;
 using System.Windows.Forms;
+using System.Reflection;
+using System.ComponentModel.DataAnnotations;
 
 namespace AssetStudio.AssetProps
 {
-  
+
   public partial class AssetPropsGrid : AssetPropsBase
   {
-    public Flobbster.Windows.Forms.PropertyTable    m_Bag = new Flobbster.Windows.Forms.PropertyTable();
-
     public AssetPropsGrid()
     {
       InitializeComponent();
-
-      propertyGrid.SelectedObject = m_Bag;
+      if ( DesignMode )
+      {
+        return;
+      }
     }
 
 
 
-    public override void RefreshProperties( Assets.Item Asset )
+    public override void RefreshProperties( Assets.Item asset )
     {
-      m_Bag.Properties.Clear();
-      m_Bag.EditingObject = Asset;
+      customPropertyGrid.SelectedObject = asset;
+      customPropertyGrid.Tag = new AssetPropsContext()
+      {
+        Project = m_Project,
+        Asset = asset,
+        PropsDialog = this
+      };
 
-      RefreshPropertiesFromAsset( Asset );
+      customPropertyGrid.BeginUpdate();
+      RefreshPropertiesFromAsset( asset );
+      customPropertyGrid.EndUpdate();
+    }
 
-      propertyGrid.SelectedObject = m_Bag;
 
-      m_Bag.SetValue += new Flobbster.Windows.Forms.PropertySpecEventHandler( OnSetValue );
+
+    protected void CollapseCategory( string category )
+    {
+      customPropertyGrid.CollapseCategory( category );
     }
 
 
 
     protected virtual void RefreshPropertiesFromAsset( Assets.Item Asset )
     {
+    }
+
+
+
+    private void customPropertyGrid_EditItem( object sender, AssetStudio.PropertyGrid.CustomPropertyGrid.CustomPropertyGridStartEditorEventArgs e )
+    {
+      if ( e.Property.Editor != null )
+      {
+      }
+    }
+
+
+
+    private void customPropertyGrid_PropertyValueChanged( object sender, AssetStudio.PropertyGrid.CustomPropertyGrid.PropertyValueChangedEventArgs e )
+    {
+      var context = new AssetPropsContext()
+      {
+        Project     = m_Project,
+        Property    = e.Property,
+        Asset       = (Assets.Item)customPropertyGrid.SelectedObject,
+        PropsDialog = this
+      };
+
+      OnChangeValue( context, e.Value );
     }
 
 

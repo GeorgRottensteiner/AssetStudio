@@ -1,5 +1,6 @@
 ﻿namespace DecentForms
 {
+  [ControlClass( "Button" )]
   public class Button : Control
   {
     public enum ButtonStyle
@@ -13,13 +14,12 @@
     private bool          _PushedByKey      = false;
     private bool          _IsDefaultButton  = false;
 
-    private IImage?       _Image = null;
 
 
-
-    public Button()
+    public Button( GUIManager manager ) : base( manager )
     {
       //AccessibleRole = AccessibleRole.PushButton;
+      Flags = ComponentFlagType.TAB_STOP;
     }
 
 
@@ -47,31 +47,6 @@
       get
       {
         return _IsDefaultButton;
-      }
-    }
-
-
-
-    public IImage? Image
-    {
-      get
-      {
-        return _Image;
-      }
-      set
-      {
-        if ( value == null )
-        {
-          _Image = null;
-        }
-        else
-        {
-          if ( GUIManager.Renderer != null )
-          {
-            _Image = GUIManager.Renderer.GetImageStretchedDPI( value );
-          }
-        }
-        Invalidate();
       }
     }
 

@@ -1,18 +1,23 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="P:\Common#\Math\Point.cs" Link="Common\Point.cs" />
-    <Compile Include="P:\Common#\Math\Rectangle.cs" Link="Common\Rectangle.cs" />
-    <Compile Include="P:\Common#\Math\Size.cs" Link="Common\Size.cs" />
+    <Compile Include="P:\Common#\Imaging\ImageFormat.cs" Link="Common\ImageFormat.cs" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\CommonSharp\CommonSharp.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="Control.Accessibility.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Update="Control.cs">
       <SubType>Component</SubType>
     </Compile>

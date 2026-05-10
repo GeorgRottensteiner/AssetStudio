@@ -29,14 +29,14 @@ namespace AssetStudio.AssetProps
 
 
 
-    protected virtual void OnSetValue( object sender, Flobbster.Windows.Forms.PropertySpecEventArgs e )
+    public virtual void OnChangeValue( AssetPropsContext context, object newValue )
     {
-
+      throw new NotImplementedException( $"Setting asset property {context.Property} not yet implemented in {this.GetType()}!" );
     }
 
 
 
-    
+
 
   }
 }

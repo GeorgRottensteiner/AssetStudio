@@ -1,5 +1,10 @@
-﻿using System.Drawing;
+﻿using GR.Image;
+using System.ComponentModel.DataAnnotations;
+using System.Drawing;
 using Xtreme;
+using static System.Net.Mime.MediaTypeNames;
+
+
 
 namespace DecentForms.WinForms
 {
@@ -8,16 +13,7 @@ namespace DecentForms.WinForms
     private XMRenderer        _renderer;
 
     private static Dictionary<IImage,IImage>    _GrayscaledImageCache = new Dictionary<IImage, IImage>();
-
-    private static string     _BitmapArrowUpData    = "424D760200000000000036000000280000000C0000000C00000001002000000000000000000000000000000000000000000000000000DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00000000FF000000FF000000FF000000FF000000FF000000FF000000FF000000FFDADADA00DADADA00DADADA00DADADA00DADADA00000000FF000000FF000000FF000000FF000000FF000000FFDADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00000000FF000000FF000000FF000000FFDADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00000000FF000000FFDADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00";
-    private static string     _BitmapArrowDownData  = "424D760200000000000036000000280000000C0000000C00000001002000000000000000000000000000000000000000000000000000DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00000000FF000000FFDADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00000000FF000000FF000000FF000000FFDADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00000000FF000000FF000000FF000000FF000000FF000000FFDADADA00DADADA00DADADA00DADADA00DADADA00000000FF000000FF000000FF000000FF000000FF000000FF000000FF000000FFDADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00";
-    private static string     _BitmapArrowLeftData  = "424D760200000000000036000000280000000C0000000C00000001002000000000000000000000000000000000000000000000000000DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00000000FFDADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00000000FF000000FFDADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00000000FF000000FF000000FFDADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00000000FF000000FF000000FF000000FFDADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00000000FF000000FF000000FF000000FFDADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00000000FF000000FF000000FFDADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00000000FF000000FFDADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00000000FFDADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00";
-    private static string     _BitmapArrowRightData = "424D760200000000000036000000280000000C0000000C00000001002000000000000000000000000000000000000000000000000000DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00000000FFDADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00000000FF000000FFDADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00000000FF000000FF000000FFDADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00000000FF000000FF000000FF000000FFDADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00000000FF000000FF000000FF000000FFDADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00000000FF000000FF000000FFDADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00000000FF000000FFDADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00000000FFDADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00DADADA00";
-
-    private static XMTexture  _BitmapArrowUp;
-    private static XMTexture  _BitmapArrowDown;
-    private static XMTexture  _BitmapArrowLeft;
-    private static XMTexture  _BitmapArrowRight;
+    private static Dictionary<string,IImage>    _ImageCache = new Dictionary<string, IImage>();
 
     private static XMTextureSection   EmptySection = new XMTextureSection();
 
@@ -25,83 +21,13 @@ namespace DecentForms.WinForms
 
     static ControlRendererX()
     {
-      /*
-      _BitmapArrowUp    = ImageFromHex( _BitmapArrowUpData );
-      _BitmapArrowDown  = ImageFromHex( _BitmapArrowDownData );
-      _BitmapArrowLeft  = ImageFromHex( _BitmapArrowLeftData );
-      _BitmapArrowRight = ImageFromHex( _BitmapArrowRightData );
-      */
-
       //DPIX = DPIHandler.DPIX;
       //DPIY = DPIHandler.DPIY;
     }
 
 
 
-    /*
-    public static Bitmap ImageFromHex( string ImageData )
-    {
-      byte[] imageBytes = StringToByteArray( ImageData );
-      return ByteArrayToBitmap( imageBytes );
-    }
-
-
-
-    public static byte[] StringToByteArray( String HexString )
-    {
-      int numberOfChars = HexString.Length / 2;
-      byte[] byteArray = new byte[numberOfChars];
-      using ( var sr = new System.IO.StringReader( HexString ) )
-      {
-        for ( int i = 0; i < numberOfChars; i++ )
-        {
-          byteArray[i] = Convert.ToByte( new string( new char[2] { (char)sr.Read(), (char)sr.Read() } ), 16 );
-        }
-      }
-      return byteArray;
-    }
-
-
-
-    public static Bitmap ByteArrayToBitmap( byte[] pData )
-    {
-      var mStream = new MemoryStream();
-      mStream.Write( pData, 0, Convert.ToInt32( pData.Length ) );
-      Bitmap bm = new Bitmap( mStream, false );
-      mStream.Dispose();
-
-      // HACK clone bitmap to keep alpha working (Bitmap from stream doesn't set 32bit with alpha format!)
-      var clearBitmap = new Bitmap( bm.Width, bm.Height, PixelFormat.Format32bppArgb );
-
-      // Lock the bitmap's bits.  
-      Rectangle rect = new Rectangle( 0, 0, bm.Width, bm.Height );
-
-      System.Drawing.Imaging.BitmapData bmpDataSource = bm.LockBits( rect, System.Drawing.Imaging.ImageLockMode.ReadWrite, bm.PixelFormat );
-      System.Drawing.Imaging.BitmapData bmpDataTarget = clearBitmap.LockBits( rect, System.Drawing.Imaging.ImageLockMode.ReadWrite, clearBitmap.PixelFormat );
-
-      // Get the address of the first line.
-      IntPtr ptrSource = bmpDataSource.Scan0;
-      IntPtr ptrTarget = bmpDataTarget.Scan0;
-      int bytes  = Math.Abs( bmpDataTarget.Stride ) * clearBitmap.Height;
-      byte[] rgbValues = new byte[bytes];
-
-      // Copy the RGB values into the array.
-      System.Runtime.InteropServices.Marshal.Copy( ptrSource, rgbValues, 0, bytes );
-      System.Runtime.InteropServices.Marshal.Copy( rgbValues, 0, ptrTarget, bytes );
-
-      // Unlock the bits.
-      bm.UnlockBits( bmpDataSource );
-      clearBitmap.UnlockBits( bmpDataTarget );
-
-      bm.Dispose();
-
-      return clearBitmap;
-    }
-    */
-
-
-
-    public ControlRendererX( XMRenderer renderer, Control control ) : base( control )
+    public ControlRendererX( XMRenderer renderer )
     {
       _renderer = renderer;
     }
@@ -112,10 +38,10 @@ namespace DecentForms.WinForms
     {
       _renderer.SetShader( ShaderType.ST_FLAT_NO_TEXTURE );
 
-      X1 -= _DisplayOffsetX;
-      Y1 -= _DisplayOffsetY;
-      X2 -= _DisplayOffsetX;
-      Y2 -= _DisplayOffsetY;
+      X1 += _DisplayOffsetX;
+      Y1 += _DisplayOffsetY;
+      X2 += _DisplayOffsetX;
+      Y2 += _DisplayOffsetY;
 
       _renderer.RenderLine2d( X1, Y1, X2, Y2, BaseColor );
     }
@@ -126,8 +52,8 @@ namespace DecentForms.WinForms
     {
       _renderer.SetShader( ShaderType.ST_FLAT_NO_TEXTURE );
 
-      X -= _DisplayOffsetX;
-      Y -= _DisplayOffsetY;
+      X += _DisplayOffsetX;
+      Y += _DisplayOffsetY;
 
       _renderer.RenderRect2d( X, Y, Width - 1, Height - 1, BaseColor );
     }
@@ -138,86 +64,20 @@ namespace DecentForms.WinForms
     {
       _renderer.SetShader( ShaderType.ST_FLAT_NO_TEXTURE );
 
-      X -= _DisplayOffsetX;
-      Y -= _DisplayOffsetY;
+      X += _DisplayOffsetX;
+      Y += _DisplayOffsetY;
 
-      _renderer.RenderQuad2d( X, Y, Width - 1, Height - 1, BaseColor );
+      _renderer.RenderQuad2d( X, Y, Width, Height, BaseColor );
     }
 
 
 
-    public override void DrawText( IFont? Font, string Text, int BoundsX, int BoundsY, int Width, int Height, TextAlignment Alignment, uint Color )
+    public override void InternalDrawText( IFont font, int xx, int yy, string line, uint color )
     {
-      if ( Font == null )
-      {
-        return;
-      }
-
-      BoundsX -= _DisplayOffsetX;
-      BoundsY -= _DisplayOffsetY;
-
-      InternalDrawText( Font, BoundsX, BoundsY, Width, Height, Text, Alignment, Color );
+      _renderer.SetShader( ShaderType.ST_ALPHA_BLEND_AND_TEST );
+      _renderer.RenderText2d( ( (FontX)font ).NativeHandle, xx, yy, line, color );
     }
 
-
-
-    private void InternalDrawText( IFont font, int x, int y, int width, int height, string text, TextAlignment alignment, uint color )
-    {
-      bool needsMeasure = false;
-      if ( ( ( alignment & TextAlignment.CENTERED_H ) != 0 )
-      ||   ( ( alignment & TextAlignment.RIGHT ) != 0 ) )
-      {
-        needsMeasure = true;
-      }
-      if ( ( ( alignment & TextAlignment.CENTERED_V ) != 0 )
-      ||   ( ( alignment & TextAlignment.BOTTOM ) != 0 ) )
-      {
-        needsMeasure = true;
-      }
-
-      int w = 0;
-      int h = 0;
-      if ( needsMeasure )
-      {
-        var measure = font.MeasureText( text );
-        w = measure.Width;
-        h = measure.Height;
-      }
-
-      if ( ( alignment & TextAlignment.CENTERED_H  ) != 0 )
-      {
-        x = ( width - w ) / 2;
-      }
-      if ( ( alignment & TextAlignment.CENTERED_V ) != 0 )
-      {
-        y = ( height - h ) / 2;
-      }
-      if ( ( alignment & TextAlignment.RIGHT ) != 0 )
-      {
-        x = width - w;
-      }
-      if ( ( alignment & TextAlignment.BOTTOM ) != 0 )
-      {
-        y = height - h;
-      }
-      _renderer.RenderText2d( (XMFont)font, x, y, text, color );
-    }
-
-
-
-    public override void DrawDisabledText( string Text, int BoundsX, int BoundsY, int Width, int Height, TextAlignment Alignment, int DX = 0, int DY = 0 )
-    {
-      if ( ( _Control == null )
-      ||   ( _Control.Font == null ) )
-      {
-        return;
-      }
-
-      BoundsX -= _DisplayOffsetX;
-      BoundsY -= _DisplayOffsetY;
-
-      InternalDrawText( _Control.Font, BoundsX, BoundsY, Width, Height, Text, Alignment, DarkenColor( DarkenColor( ColorControlBackground ) ) );
-    }
 
 
 
@@ -225,31 +85,32 @@ namespace DecentForms.WinForms
     {
       _renderer.SetShader( ShaderType.ST_FLAT_NO_TEXTURE );
 
-      X -= _DisplayOffsetX;
-      Y -= _DisplayOffsetY;
+      X += _DisplayOffsetX;
+      Y += _DisplayOffsetY;
 
       _renderer.RenderRect2d( X, Y, Width, Height, Color );
     }
 
 
 
+    public override void DrawBackground( GR.Math.Rectangle area, DecentForms.ColorIndex colorIndex = DecentForms.ColorIndex.BTNFACE )
+    {
+      _renderer.SetShader( Xtreme.ShaderType.ST_ALPHA_BLEND_AND_TEST );
+
+      base.DrawBackground( area, colorIndex );
+    }
+
+
+
     internal void RenderButton( bool MouseOver, bool Pushed, bool IsDefault, Button.ButtonStyle Style, GR.Math.Rectangle Rect )
     {
+      if ( _Control == null )
+      {
+        return;
+      }
       Rect.Offset( -_DisplayOffsetX, -_DisplayOffsetY );
 
-      IImage?   imageToDraw = null;
-      if ( _Control is Button )
-      {
-        imageToDraw = ( (Button)_Control ).Image;
-      }
-      else if ( _Control is RadioButton )
-      {
-        imageToDraw = ( (RadioButton)_Control ).Image;
-      }
-      else if ( _Control is CheckBox )
-      {
-        imageToDraw = ( (CheckBox)_Control ).Image;
-      }
+      IImage?   imageToDraw = _Control.CustomSection( CustomTextureSections.BUTTON );
       if ( ( imageToDraw != null ) 
       &&   ( !_Control.Enabled ) )
       {
@@ -273,7 +134,7 @@ namespace DecentForms.WinForms
             {
               DrawImageCentered( imageToDraw, Rect );
             }
-            DrawDisabledText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED );
+            DrawDisabledText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED_H );
           }
           else if ( Pushed )
           {
@@ -282,7 +143,7 @@ namespace DecentForms.WinForms
             {
               DrawImageCentered( imageToDraw, Rect, 0, 1 );
             }
-            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED, 0, 1 );
+            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED_H, 0, 1 );
           }
           else if ( MouseOver )
           {
@@ -292,7 +153,7 @@ namespace DecentForms.WinForms
             {
               DrawImageCentered( imageToDraw, Rect );
             }
-            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED );
+            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED_H );
           }
           else
           {
@@ -301,7 +162,7 @@ namespace DecentForms.WinForms
             {
               DrawImageCentered( imageToDraw, Rect );
             }
-            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED );
+            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED_H );
           }
           if ( IsDefault )
           {
@@ -317,7 +178,7 @@ namespace DecentForms.WinForms
             {
               DrawImageCentered( imageToDraw, Rect );
             }
-            DrawDisabledText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED );
+            DrawDisabledText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED_H );
           }
           else if ( Pushed )
           {
@@ -327,7 +188,7 @@ namespace DecentForms.WinForms
             {
               DrawImageCentered( imageToDraw, Rect, 0, 1 );
             }
-            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED, 0, 1 );
+            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED_H, 0, 1 );
           }
           else if ( MouseOver )
           {
@@ -337,7 +198,7 @@ namespace DecentForms.WinForms
             {
               DrawImageCentered( imageToDraw, Rect );
             }
-            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED );
+            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED_H );
           }
           else
           {
@@ -347,7 +208,7 @@ namespace DecentForms.WinForms
             {
               DrawImageCentered( imageToDraw, Rect );
             }
-            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED );
+            DrawText( _Control.Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED_H );
           }
           if ( IsDefault )
           {
@@ -379,7 +240,7 @@ namespace DecentForms.WinForms
       var newBitmap = ToBitmap( Image );
 
       // Lock the bitmap's bits.  
-      Rectangle rect = new Rectangle(0, 0, newBitmap.m_Width, newBitmap.m_Height);
+      Rectangle rect = new Rectangle(0, 0, newBitmap.Width, newBitmap.Height);
       System.Drawing.Imaging.BitmapData bmpData =
             newBitmap.LockBits(rect, System.Drawing.Imaging.ImageLockMode.ReadWrite,
             newBitmap.PixelFormat);
@@ -388,7 +249,7 @@ namespace DecentForms.WinForms
       IntPtr ptr = bmpData.Scan0;
 
       // Declare an array to hold the bytes of the bitmap.
-      int bytes  = Math.Abs( bmpData.Stride ) * newBitmap.m_Height;
+      int bytes  = Math.Abs( bmpData.Stride ) * newBitmap.Height;
       byte[] rgbValues = new byte[bytes];
 
       // Copy the RGB values into the array.
@@ -436,35 +297,73 @@ namespace DecentForms.WinForms
 
 
 
-    public override void DrawImage( IImage Image, int X, int Y )
+    public override void DrawImageSection( IImage image, int x, int y, int xOffset, int yOffset, int width, int height, uint color = 0xffffffff )
     {
-      _renderer.SetShader( ShaderType.ST_FLAT );
-      _renderer.RenderTextureSection2d( X - _DisplayOffsetX, Y - _DisplayOffsetY, ( (ImageX)Image ).NativeHandle, 0xffffffff );
+      var section = ( (ImageX)image ).NativeHandle;
+      var sectionSection = new XMTextureSection( section.m_pTexture, xOffset, yOffset, width, height, 0 );
+
+      DrawImage( image, x, y, color );
     }
 
 
 
-    public override void DrawImage( IImage Image, int X, int Y, int Width, int Height )
+    public override void DrawImage( IImage Image, int X, int Y, uint color = 0xffffffff )
     {
-      _renderer.SetShader( ShaderType.ST_FLAT );
-      _renderer.RenderTextureSection2d( X - _DisplayOffsetX, Y - _DisplayOffsetY, ( (ImageX)Image ).NativeHandle, 0xffffffff, Width, Height );
+      if ( Image.Format.HasAlpha() )
+      {
+        _renderer.SetShader( ShaderType.ST_ALPHA_BLEND_AND_TEST );
+      }
+      else
+      {
+        _renderer.SetShader( ShaderType.ST_FLAT );
+      }
+      _renderer.RenderTextureSection2d( X + _DisplayOffsetX, Y + _DisplayOffsetY, ( (ImageX)Image ).NativeHandle, color );
     }
 
 
 
-    public override void DrawImage( IImage Image, GR.Math.Rectangle ImageRect )
+    public override void DrawImage( IImage Image, int X, int Y, int Width, int Height, uint color = 0xffffffff )
     {
-      _renderer.SetShader( ShaderType.ST_FLAT );
-      _renderer.RenderTextureSection2d( ImageRect.X - _DisplayOffsetX, ImageRect.Y - _DisplayOffsetY, ( (ImageX)Image ).NativeHandle, 0xffffffff, ImageRect.Width, ImageRect.Height );
+      if ( Image.Format.HasAlpha() )
+      {
+        _renderer.SetShader( ShaderType.ST_ALPHA_BLEND_AND_TEST );
+      }
+      else
+      {
+        _renderer.SetShader( ShaderType.ST_FLAT );
+      }
+      _renderer.RenderTextureSection2d( X + _DisplayOffsetX, Y + _DisplayOffsetY, ( (ImageX)Image ).NativeHandle, color, Width, Height );
+    }
+
+
+
+    public override void DrawImage( IImage Image, GR.Math.Rectangle ImageRect, uint color = 0xffffffff )
+    {
+      if ( Image.Format.HasAlpha() )
+      {
+        _renderer.SetShader( ShaderType.ST_ALPHA_BLEND_AND_TEST );
+      }
+      else
+      {
+        _renderer.SetShader( ShaderType.ST_FLAT );
+      }
+      _renderer.RenderTextureSection2d( ImageRect.X + _DisplayOffsetX, ImageRect.Y + _DisplayOffsetY, ( (ImageX)Image ).NativeHandle, color, ImageRect.Width, ImageRect.Height );
     }
 
 
 
     public override void DrawImageCentered( IImage Image, GR.Math.Rectangle ImageRect, int DX = 0, int DY = 0 )
     {
-      _renderer.SetShader( ShaderType.ST_FLAT );
-      _renderer.RenderTextureSection2d( ImageRect.X + ( ImageRect.Width - Image.Width ) / 2 + DX - _DisplayOffsetX,
-                                        ImageRect.Y + ( ImageRect.Height - Image.Height ) / 2 + DY - _DisplayOffsetY,
+      if ( Image.Format.HasAlpha() )
+      {
+        _renderer.SetShader( ShaderType.ST_ALPHA_BLEND_AND_TEST );
+      }
+      else
+      {
+        _renderer.SetShader( ShaderType.ST_FLAT );
+      }
+      _renderer.RenderTextureSection2d( ImageRect.X + ( ImageRect.Width - Image.Width ) / 2 + DX + _DisplayOffsetX,
+                                        ImageRect.Y + ( ImageRect.Height - Image.Height ) / 2 + DY + _DisplayOffsetY,
                                         ( (ImageX)Image ).NativeHandle, 0xffffffff );
     }
 
@@ -472,6 +371,10 @@ namespace DecentForms.WinForms
 
     internal void RenderBorder()
     {
+      if ( _Control == null )
+      {
+        return;
+      }
       switch ( _Control.BorderStyle )
       {
         case BorderStyle.RAISED:
@@ -481,162 +384,8 @@ namespace DecentForms.WinForms
           DrawSunkenRectangle( 0, 0, _Control.Width, _Control.Height, ColorControlBackground );
           break;
         case BorderStyle.FLAT:
-          DrawRectangle( 0, 0, _Control.Width, _Control.Height, ColorControlBorderFlat );
+          DrawRectangle( 0, 0, _Control.Width, _Control.Height, _Control.Color( ColorIndex.THIN_BORDER ) );
           break;
-      }
-    }
-
-
-
-    /*
-    internal void RenderTabControl()
-    {
-      var tabControl = (TabControl)_Control;
-
-      int   X = 0;
-      int   Y = tabControl._TabHeight;
-      int   Width = tabControl.ClientSize.Width;
-      int   Height = tabControl.ClientSize.Height - tabControl._TabHeight;
-
-      // bottom, left, right border
-      uint BaseColor = ColorControlActiveBackground;
-      var   regularPen    = ColoredPen( BaseColor );
-      var   highlightPen  = ColoredPen( LightenColor( BaseColor ) );
-      var   darkPen       = ColoredPen( DarkenColor( BaseColor ) );
-      var   darkShadowPen = ColoredPen( DarkenColor( DarkenColor( BaseColor ) ) );
-
-      X -= _DisplayOffsetX;
-      Y -= _DisplayOffsetY;
-
-      _G.DrawLine( regularPen, X, Y, X, Y + Height - 2 );
-      _G.DrawLine( regularPen, X, Y + Height - 1, X + 1, Y + Height - 2 );
-
-      _G.DrawLine( highlightPen, X + 1, Y + 1, X + 1, Y + Height - 3 );
-      _G.DrawLine( darkPen, X + Width - 2, Y + 2, X + Width - 2, Y + Height - 2 );
-      _G.DrawLine( darkPen, X + 2, Y + Height - 2, X + Width - 3, Y + Height - 2 );
-      _G.DrawLine( darkShadowPen, X + Width - 1, Y + 1, X + Width - 1, Y + Height - 1 );
-      _G.DrawLine( darkShadowPen, X + 1, Y + Height - 1, X + Width - 2, Y + Height - 1 );
-
-      int     rightestX = 0;
-      for ( int i = 0; i < tabControl.TabPages.Count; ++i )
-      {
-        var rect = tabControl.GetTabRect( i );
-        rightestX = rect.Right;
-
-        RenderTabControlTab( rect, tabControl.TabPages[i].Text, tabControl.MouseOverItem == i, tabControl.SelectedIndex == i );
-      }
-
-      // top border of tab control body to the right of tabs
-      if ( rightestX < tabControl.ClientSize.Width )
-      {
-        _G.DrawLine( highlightPen, rightestX + 1, Y - 1, tabControl.ClientSize.Width, Y - 1 );
-      }
-    }
-    */
-
-
-
-    private void RenderTabControlTab( GR.Math.Rectangle Rect, string Text, bool MouseOver, bool Selected )
-    {
-      if ( Selected )
-      {
-        int   X = Rect.Left;
-        int   Y = Rect.Top;
-        int   Width = Rect.Width;
-        int   Height = Rect.Height;
-
-        uint baseColor      = ColorControlActiveBackground;
-        var   regularPen    = baseColor;
-        var   highlightPen  = LightenColor( baseColor );
-        var   darkPen       = DarkenColor( baseColor );
-        var   darkShadowPen = DarkenColor( DarkenColor( baseColor ) );
-
-        X -= _DisplayOffsetX;
-        Y -= _DisplayOffsetY;
-
-        FillRectangle( X, Y, Width, Height, baseColor );
-
-        _renderer.SetShader( ShaderType.ST_FLAT_NO_TEXTURE );
-
-        _renderer.RenderLine2d( X, Y, X + Width - 2, Y, regularPen );
-        _renderer.RenderLine2d( X, Y, X, Y + Height - 2, regularPen );
-        _renderer.RenderLine2d( X, Y + Height - 1, X + 1, Y + Height - 2, regularPen );
-        _renderer.RenderLine2d( X + Width - 2, Y + 1, X + Width - 1, Y, regularPen );
-
-        _renderer.RenderLine2d( X + 1, Y + 1, X + Width - 3, Y + 1, highlightPen );
-        _renderer.RenderLine2d( X + 1, Y + 1, X + 1, Y + Height - 3, highlightPen );
-        _renderer.RenderLine2d( X + Width - 2, Y + 2, X + Width - 2, Y + Height - 2, darkPen );
-        _renderer.RenderLine2d( X + Width - 1, Y + 1, X + Width - 1, Y + Height - 1, darkShadowPen );
-
-        DrawText( Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED );
-      }
-      else
-      {
-        int   X = Rect.Left;
-        int   Y = Rect.Top;
-        int   Width = Rect.Width;
-        int   Height = Rect.Height;
-
-        uint baseColor      = ColorControlActiveBackground;
-        var   regularPen    = baseColor;
-        var   highlightPen  = LightenColor( baseColor );
-        var   darkPen       = DarkenColor( baseColor );
-        var   darkShadowPen = DarkenColor( DarkenColor( baseColor ) );
-
-        X -= _DisplayOffsetX;
-        Y -= _DisplayOffsetY;
-
-        if ( MouseOver )
-        {
-          FillRectangle( X, Y, Width, Height, ColorControlBackgroundMouseOver );
-        }
-        else
-        {
-          FillRectangle( X, Y, Width, Height, DarkenColor( baseColor ) );
-        }
-
-        _renderer.RenderLine2d( X, Y, X + Width - 2, Y, regularPen );
-        _renderer.RenderLine2d( X, Y, X, Y + Height - 2, regularPen );
-        _renderer.RenderLine2d( X, Y + Height - 1, X + 1, Y + Height - 2, regularPen );
-        _renderer.RenderLine2d( X + Width - 2, Y + 1, X + Width - 1, Y, regularPen );
-
-        _renderer.RenderLine2d( X + 1, Y + 1, X + Width - 3, Y + 1, highlightPen );
-        _renderer.RenderLine2d( X + 1, Y + 1, X + 1, Y + Height - 3, highlightPen );
-        _renderer.RenderLine2d( X + Width - 2, Y + 2, X + Width - 2, Y + Height - 2, darkPen );
-        _renderer.RenderLine2d( X + Width - 1, Y + 1, X + Width - 1, Y + Height - 1, darkShadowPen );
-
-        DrawText( Text, Rect.Left, Rect.Top, Rect.Width, Rect.Height, TextAlignment.CENTERED, 0, 2 );
-      }
-    }
-
-
-
-    /*
-    internal void RenderCheckBox( string Text, ContentAlignment Alignment, bool MouseOver, bool Pushed, bool Checked )
-    {
-      var checkBox = (CheckBox)_Control;
-
-      var checkRect = checkBox.GetCheckRect();
-      DrawCheckBox( checkRect, MouseOver, Checked );
-
-      var textRect = checkBox.GetTextRect();
-      _G.SetClip( textRect );
-      DrawText( Text, textRect.Left, textRect.Top, textRect.Width, textRect.Height, TextAlignment.CENTERED, ColorControlText );
-    }
-    */
-
-
-
-    private void DrawCheckBox( GR.Math.Rectangle CheckRect, bool MouseOver, bool Checked )
-    {
-      uint    color = ColorControlBorderFlat;
-      uint    bgColor = ( MouseOver ? ColorControlBackgroundMouseOver: ColorControlActiveBackground );
-      DrawRectangle( CheckRect.Left, CheckRect.Top, CheckRect.Width, CheckRect.Height, color );
-      FillRectangle( CheckRect.Left + 1, CheckRect.Top + 1, CheckRect.Width - 2, CheckRect.Height - 2, bgColor );
-      if ( Checked )
-      {
-        DrawLine( CheckRect.Left, CheckRect.Top, CheckRect.Right - 1, CheckRect.Bottom - 1, color );
-        DrawLine( CheckRect.Left, CheckRect.Bottom - 1, CheckRect.Right - 1, CheckRect.Top, color );
       }
     }
 
@@ -648,8 +397,8 @@ namespace DecentForms.WinForms
       /*
       var   borderPen       = ColoredPen( BaseColor );
 
-      X -= _DisplayOffsetX;
-      Y -= _DisplayOffsetY;
+      X += _DisplayOffsetX;
+      Y += _DisplayOffsetY;
 
       _G.DrawArc( borderPen, X, Y, Width - 1, Height - 1, 0, 360 );*/
     }
@@ -683,24 +432,6 @@ namespace DecentForms.WinForms
 
 
 
-    public override void DrawText( IFont? Font, string Text, int BoundsX, int BoundsY, int Width, int Height, TextAlignment Alignment, int DX = 0, int DY = 0 )
-    {
-      if ( Font == null )
-      {
-        Font = _Control.Font;
-      }
-      if ( Font == null )
-      {
-        return;
-      }
-      BoundsX -= _DisplayOffsetX;
-      BoundsY -= _DisplayOffsetY;
-
-      InternalDrawText( Font, BoundsX, BoundsY, Width, Height, Text, Alignment, ColorControlText );
-    }
-
-
-
     /*
     internal void RenderGroupBox( string Text )
     {
@@ -722,16 +453,27 @@ namespace DecentForms.WinForms
 
 
 
-    protected override void SetClip( GR.Math.Rectangle clipRect )
+    public override void PerformSetClip( int x, int y, int width, int height )
     {
+
       var vp = new XMViewport();
-      vp.X        = clipRect.X; 
-      vp.Y        = clipRect.Y; 
-      vp.Width    = clipRect.Width; 
-      vp.Height   = clipRect.Height;
+      vp.X        = x;
+      vp.Y        = y; 
+      vp.Width    = width; 
+      vp.Height   = height;
 
       _renderer.SetViewport( vp );
     }
+
+
+
+    public override GR.Math.Rectangle GetClipRect()
+    {
+      var vp = _renderer.Viewport();
+
+      return new GR.Math.Rectangle( vp.X - _DisplayOffsetX, vp.Y - _DisplayOffsetY, vp.Width, vp.Height );
+    }
+
 
 
 
@@ -742,23 +484,33 @@ namespace DecentForms.WinForms
 
 
 
-    public override IImage? GetSystemImage( SystemImage image )
+    public override void DrawEdge( DecentForms.VisualFlagType EdgeType, GR.Math.Rectangle rect, bool UseSectionsIfAvailable = false )
     {
-      /*
-      switch ( image )
-      {
-        case SystemImage.ARROW_LEFT:
-          return new ImageX( _BitmapArrowLeft );
-        case SystemImage.ARROW_DOWN:
-          return new ImageX( _BitmapArrowDown );
-          case SystemImage.ARROW_UP:
-          return new ImageX( _BitmapArrowUp );
-        case SystemImage.ARROW_RIGHT:
-          return new ImageX( _BitmapArrowRight );
-      }*/
-      return null;
+      _renderer.SetShader( Xtreme.ShaderType.ST_ALPHA_BLEND_AND_TEST );
+
+      base.DrawEdge( EdgeType, rect, UseSectionsIfAvailable );
     }
 
+
+
+    public override void DrawEdgePart( DecentForms.VisualFlagType EdgeType, DecentForms.SectionType section, GR.Math.Rectangle rect )
+    {
+      _renderer.SetShader( Xtreme.ShaderType.ST_ALPHA_BLEND_AND_TEST );
+
+      base.DrawEdgePart( EdgeType, section, rect );
+    }
+
+
+
+    public override IImage? CreateImage( string imageDataHex, int width, int height, GR.Image.ImageFormat format )
+    {
+      var texture = _renderer.CreateTexture( width, height, (GR.Graphic.eImageFormat)format, imageDataHex );
+      if ( texture == null )
+      {
+        return null;
+      }
+      return new ImageX( new XMTextureSection( texture, 0, 0, width, height, 0 ) );
+    }
 
 
   }

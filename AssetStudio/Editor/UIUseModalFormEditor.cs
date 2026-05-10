@@ -1,4 +1,6 @@
-﻿using System;
+﻿using AssetStudio.AssetProps;
+using AssetStudio.PropertyGrid;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Text;
@@ -8,47 +10,54 @@ namespace AssetStudio.Editor
 {
   public class ModalForm : Form
   {
+#if NET10_0_OR_GREATER
+    [DesignerSerializationVisibility( DesignerSerializationVisibility.Hidden )]
+#endif
     public virtual object SelectedValue
     {
       get;
       set;
     }
+
+
+    public ModalForm()
+    {
+      SetTopLevel( true );
+    }
+
+
+
   }
 
-  public class UIUseModalFormEditor : System.Drawing.Design.UITypeEditor
+  public class UIUseModalFormEditor : PropertyEditorBase
   {
-    public override System.Drawing.Design.UITypeEditorEditStyle GetEditStyle( ITypeDescriptorContext context )
-    {
-      if ( context != null )
-      {
-        return System.Drawing.Design.UITypeEditorEditStyle.DropDown;
-      }
-      return System.Drawing.Design.UITypeEditorEditStyle.None;
-    }
+    protected AssetPropsContext           _context = null;
+
+
 
     protected virtual ModalForm CreateModalForm( AssetProject project, object value, object tag )
     {
       return null;
     }
 
-    [RefreshProperties( RefreshProperties.All )]
-    public override object EditValue( ITypeDescriptorContext context, IServiceProvider provider, object value )
+
+
+    public override object EditValue( PropertyGrid.CustomPropertyGrid.CustomPropertyGridStartEditorEventArgs args )
     {
-      if ( context == null || provider == null || context.Instance == null )
-      {
-        return base.EditValue( provider, value );
-      }
+      _context = (AssetPropsContext)args.Tag;
+      _context.Property = args.Property;
 
-      AssetProject  project = (AssetProject)( ( (Flobbster.Windows.Forms.PropertyTable)context.Instance ).UserData );
+      AssetProject  project = _context.Project;
 
-      ModalForm     form = CreateModalForm( project, value, ( (Flobbster.Windows.Forms.PropertyTable)context.Instance ).EditingObject );
+      ModalForm     form = CreateModalForm( project, args.Value, args.EditedObject );
 
-      form.Tag = ( (Flobbster.Windows.Forms.PropertyTable)context.Instance ).EditingObject;
+      form.Tag = args.EditedObject;
+      form.TopLevel = true;
       if ( form.ShowDialog() == DialogResult.OK )
       {
         return form.SelectedValue;
       }
-      return value;
+      return args.Value;
     }
   }
 }

@@ -1,16 +1,14 @@
 ﻿namespace DecentForms
 {
-  public class VScrollBar : ScrollBar
+  [ControlClass( "VScrollBar" )]
+  public class VScrollBar : ScrollBarBase
   {
-    private Button    _TopButton = new Button();
-    private Button    _BottomButton = new Button();
-
     private int       _ButtonHeight = 16;
     private int       _SliderHeight = 40;
 
 
 
-    public VScrollBar()
+    public VScrollBar( GUIManager manager ) : base( manager )
     {
       Width = 17;
       DisplayType = SBDisplayType.RAISED;
@@ -18,16 +16,13 @@
 
       _TopButton.CanBeFocused = false;
       _TopButton.Click += OnScrollUp;
-      _TopButton.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top; 
-      _TopButton.CustomDraw += _TopButton_CustomDraw;
+      _TopButton.Dock = DockStyle.TOP;
+      _TopButton.SetCustomTextureSection( CustomTextureSections.BUTTON, manager.GetSystemImage( SystemImage.ARROW_UP ) );
 
       _BottomButton.CanBeFocused = false;
       _BottomButton.Click += OnScrollDown;
-      _BottomButton.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
-      _BottomButton.CustomDraw += _BottomButton_CustomDraw;
-
-      Controls.Add( _TopButton );
-      Controls.Add( _BottomButton );
+      _BottomButton.Dock = DockStyle.BOTTOM;
+      _BottomButton.SetCustomTextureSection( CustomTextureSections.BUTTON, manager.GetSystemImage( SystemImage.ARROW_DOWN ) );
     }
 
 
@@ -54,31 +49,6 @@
 
         OnScroll();
       }
-    }
-
-
-
-    private void _TopButton_CustomDraw( ControlRenderer Renderer )
-    {
-      Renderer.RenderButton();
-
-      var rect = _TopButton.Bounds;
-
-      Renderer.DrawArrowUp( rect.X, rect.Y, rect.Width, rect.Height, Enabled );
-    }
-
-
-
-    private void _BottomButton_CustomDraw( ControlRenderer Renderer )
-    {
-      Renderer.RenderButton();
-
-      int arrowWidth = 8;
-      int arrowHeight = 4;
-      int arrowX = ( _TopButton.Width - arrowWidth ) / 2;
-      int arrowY = _TopButton.Height / 2 - 2;
-
-      Renderer.DrawArrowDown( arrowX, arrowY, arrowWidth, arrowHeight, Enabled );
     }
 
 
