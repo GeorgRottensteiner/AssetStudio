@@ -754,7 +754,11 @@ namespace AssetStudio.PropertyGrid
         EndEdit( false );
         return;
       }
-      Debug.Log( $"StartEdit for row {row}, property {prop.Name}:{( prop.Value?? "" ).ToString()}" );
+      if ( prop.Value == null )
+      {
+        return;
+      }
+      //Debug.Log( $"StartEdit for row {row}, property {prop.Name}:{( prop.Value?? "" ).ToString()}" );
 
       _editRow = row;
       _editProp = prop;

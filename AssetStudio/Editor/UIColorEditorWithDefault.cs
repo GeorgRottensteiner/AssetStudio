@@ -63,12 +63,11 @@ namespace AssetStudio.Editor
 
 
 
-    protected override object OnItemSelected( AssetProject project, Assets.Item editedObject, ListBox ItemList, object value )
+    protected override object OnItemSelected( AssetProject project, Assets.Item editedObject, ListBox itemList, object value )
     {
-      Debug.Log( "OnItemSelected called" );
       Assets.GUIElement guiElement = (Assets.GUIElement)editedObject;
       var               colorHolder = (ColorHolder)value;
-      if ( ItemList.SelectedIndex == 0 )
+      if ( itemList.SelectedIndex == 0 )
       {
         colorHolder.UseDefault = true;
         colorHolder.ColorValue = 0;

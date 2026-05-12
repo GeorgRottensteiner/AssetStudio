@@ -264,6 +264,9 @@ namespace AssetStudio.PropertyGrid
       keybd_event( (byte)Keys.Tab, 0, KEYEVENTF_KEYUP, 0 );
       keybd_event( (byte)Keys.ShiftKey, 0, KEYEVENTF_KEYUP, 0 );
 
+      // Allow Windows to process the activation and focus messages
+      Application.DoEvents();
+
       // Start filtering for mouse clicks outside the popup
       filter.Popup = popup;
 
@@ -301,23 +304,6 @@ namespace AssetStudio.PropertyGrid
     /// <param name="m">Window Procedure Message</param>
     protected override void WndProc( ref Message m )
     {
-      /*
-      if ( popupShowing )
-      {
-        if ( m.Msg == WM_PARENTNOTIFY )
-        {
-          if ( m.WParam.ToInt32() == WM_LBUTTONDOWN )
-          {
-            if ( Form.ActiveForm != popup )
-            {
-              Point p = popup.PointToClient(Cursor.Position);
-              if ( popup.GetChildAtPoint( p ) is ListBox )
-                mouse_event( MOUSEEVENTF_LEFTDOWN | MOUSEEVENTF_LEFTUP, (uint)p.X, (uint)p.Y, 0, 0 );
-            }
-          }
-        }
-      }*/
-
       base.WndProc( ref m );
       if ( this.popupShowing )
       {
@@ -537,7 +523,7 @@ namespace AssetStudio.PropertyGrid
           case WM_NCLBUTTONDOWN:
           case WM_NCRBUTTONDOWN:
           case WM_NCMBUTTONDOWN:
-            Debug.Log( $"OnMouseDown msg {m.Msg}" );
+            //Debug.Log( $"OnMouseDown msg {m.Msg}" );
             if ( OnMouseDown() )
             {
               return true;
@@ -558,16 +544,13 @@ namespace AssetStudio.PropertyGrid
       return false;
     }
 
-    [DllImport( "user32.dll", CharSet = CharSet.Auto, CallingConvention = CallingConvention.StdCall )]
-    public static extern void mouse_event( uint dwFlags, uint dx, uint dy, uint cButtons, uint dwExtraInfo );
-
     /// <summary>
     /// Checks the mouse location and calls the OnCancelPopup method
     /// if the mouse is outside the popup form.      
     /// </summary>
     private bool OnMouseDown()
     {
-      Debug.Log( "OnMouseDown" );
+      //Debug.Log( "OnMouseDown" );
       // Get the cursor location
       Point cursorPos = Cursor.Position;
       // Check if it is within the popup form
@@ -577,17 +560,21 @@ namespace AssetStudio.PropertyGrid
         OnCancelPopup( new PopupCancelEventArgs( popup, cursorPos ) );
         return false;
       }
-      var form = Form.ActiveForm;
-      Debug.Log( $"Popup is focused {popup.Focused}/{popup.ContainsFocus}, ActiveForm '{Form.ActiveForm}'" );
-      popup.Activate();
-      if ( ( Form.ActiveForm != popup )
-      ||   ( !popup.ContainsFocus ) )
+      // this is so bad it's not even funny
+      var localPos = popup.PointToClient( cursorPos );
+      var control = popup.GetChildAtPoint( localPos );
+      if ( ( control != null )
+      &&   ( control is ListBox ) )
       {
-        Debug.Log( "Forwarding click to popup" );
-        Point p = popup.PointToClient(Cursor.Position);
-        if ( popup.GetChildAtPoint( p ) is ListBox )
-          mouse_event( MOUSEEVENTF_LEFTDOWN | MOUSEEVENTF_LEFTUP, (uint)p.X, (uint)p.Y, 0, 0 );
-        return true;
+        var list = (ListBox)control;
+        var listLocal = list.PointToClient( cursorPos );
+        int index = list.IndexFromPoint( listLocal );
+        if ( index != -1 )
+        {
+          //Debug.Log( "Manually setting ListBox.SelectedIndex to " + index );
+          list.SelectedIndex = index;
+          return false;
+        }
       }
       return false;
     }

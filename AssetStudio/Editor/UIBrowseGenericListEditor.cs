@@ -3,6 +3,7 @@ using AssetStudio.PropertyGrid;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -75,8 +76,8 @@ namespace AssetStudio.Editor
 
         _selectedIndex = list.SelectedIndex;
 
-        _context.Property.Value = (string)list.SelectedItem;
-        _context.PropsDialog.OnChangeValue( _context, (string)list.SelectedItem );
+        //_context.Property.Value = (string)list.SelectedItem;
+        //_context.PropsDialog.OnChangeValue( _context, (string)list.SelectedItem );
         ClosePopup();
         return;
       }
@@ -131,7 +132,6 @@ namespace AssetStudio.Editor
 
       PreselectItem( ItemList, args.Value );
       ItemList.SelectedIndexChanged += new EventHandler( ItemList_SelectedIndexChanged );
-      //ItemList.MouseClick += new MouseEventHandler( ItemList_MouseClick );
       ItemList.MouseDown += ItemList_MouseDown;
       ItemList.Width    = args.Bounds.Width;
       if ( ItemList.PreferredHeight > Screen.PrimaryScreen.WorkingArea.Height )
@@ -182,7 +182,6 @@ namespace AssetStudio.Editor
       _popupControl.PopupCancel += _popupControl_PopupCancel;
       _popupControl.PopupClosed += _popupControl_PopupClosed;
 
-      ItemList.MouseDown += ItemList_MouseDown;
       ItemList.SizeChanged += ItemList_SizeChanged;
       ItemList.Visible = true;
 
@@ -194,6 +193,8 @@ namespace AssetStudio.Editor
       form.StartPosition = FormStartPosition.Manual;
       form.KeyPreview = true;
       form.Controls.Add( ItemList );
+      form.ClientSize = ItemList.Size;
+
       _popupControl.ShowPopup( _context.Project.MainForm, form, new System.Drawing.Point( args.Bounds.Location.X, yPos ) );
 
       ItemList.Focus();
@@ -221,11 +222,25 @@ namespace AssetStudio.Editor
       Debug.Log( "ItemList_MouseDown: MouseDown event detected on ListBox!" );
       var listBox = (ListBox)sender;
 
-      // Get index of item under mouse
+      // Get index of item under mouse using the provided coordinates
       int index = listBox.IndexFromPoint( e.Location );
+      Debug.Log( $"ItemList_MouseDown: Click at ({e.Location.X}, {e.Location.Y}), Index from point: {index}" );
+
+      // If no match with provided coordinates, try using cursor position
+      if ( index == ListBox.NoMatches )
+      {
+        Point cursorPos = listBox.PointToClient( Cursor.Position );
+        index = listBox.IndexFromPoint( cursorPos );
+        Debug.Log( $"ItemList_MouseDown: Cursor position ({cursorPos.X}, {cursorPos.Y}), Index from cursor: {index}" );
+      }
+
+      Debug.Log( $"ItemList_MouseDown: Final Index: {index}, ListBox.Focused: {listBox.Focused}, ListBox.ContainsFocus: {listBox.ContainsFocus}" );
+
       if ( index != ListBox.NoMatches )
       {
+        Debug.Log( $"ItemList_MouseDown: Setting SelectedIndex to {index}" );
         listBox.SelectedIndex = index; // Select immediately
+        Debug.Log( $"ItemList_MouseDown: SelectedIndex set, current SelectedIndex: {listBox.SelectedIndex}" );
       }
     }
 
@@ -247,7 +262,9 @@ namespace AssetStudio.Editor
 
     private void ItemList_SizeChanged( object sender, EventArgs e )
     {
-      //_popupControl.ClientSize = ( (Control)sender ).Size;
+      var list = (ListBox)sender;
+
+      list.Parent.ClientSize = list.Size;
     }
 
 
