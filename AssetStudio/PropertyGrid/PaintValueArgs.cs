@@ -15,16 +15,18 @@ namespace AssetStudio.PropertyGrid
     public readonly Graphics Graphics;
     public readonly Rectangle Bounds;
     public readonly object Value;
+    public readonly object Context = null;
 
     // override to provide custom text to display on the painted value
     public string   DisplayText = "";
 
 
-    public PaintValueArgs( Graphics g, Rectangle bounds, object value )
+    public PaintValueArgs( Graphics g, Rectangle bounds, object value, object context )
     {
       Graphics = g;
       Bounds = bounds;
       Value = value;
+      Context = context;
 
       DisplayText = ( value != null ) ? value.ToString() : "";
     }

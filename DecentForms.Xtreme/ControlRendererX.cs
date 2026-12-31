@@ -1,4 +1,4 @@
-﻿using GR.Image;
+using GR.Image;
 using System.ComponentModel.DataAnnotations;
 using System.Drawing;
 using Xtreme;
@@ -479,7 +479,7 @@ namespace DecentForms.WinForms
 
     public override IImage? GetImageStretchedDPI( IImage? imageIn )
     {
-      throw new NotImplementedException();
+      return imageIn;
     }
 
 
@@ -504,7 +504,7 @@ namespace DecentForms.WinForms
 
     public override IImage? CreateImage( string imageDataHex, int width, int height, GR.Image.ImageFormat format )
     {
-      var texture = _renderer.CreateTexture( width, height, (GR.Graphic.eImageFormat)format, imageDataHex );
+      var texture = _renderer.CreateTexture( width, height, format, imageDataHex );
       if ( texture == null )
       {
         return null;

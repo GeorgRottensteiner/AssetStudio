@@ -1,4 +1,4 @@
-﻿using GR.Math;
+using GR.Math;
 using System.Data;
 using System.Runtime.CompilerServices;
 using static System.Net.Mime.MediaTypeNames;
@@ -565,7 +565,7 @@ namespace DecentForms
 
 
 
-    public virtual void DrawBackground( Rectangle area, DecentForms.ColorIndex colorIndex = DecentForms.ColorIndex.BTNFACE )
+    public virtual void DrawBackground( Rectangle area, DecentForms.ColorIndex colorIndex = DecentForms.ColorIndex.BACKGROUND )
     {
       if ( _Control == null )
       {
@@ -1322,7 +1322,7 @@ namespace DecentForms
 
 
 
-    public void RenderSlider( int X, int Y, int Width, int Height, bool MouseOver, bool Pushed )
+    public void RenderScrollbarSlider( int X, int Y, int Width, int Height, bool MouseOver, bool Pushed )
     {
       if ( Pushed )
       {
@@ -1828,6 +1828,43 @@ namespace DecentForms
         RenderFullControl( child );
       }
       _Control = control;
+    }
+
+
+
+    public void RenderSlider()
+    {
+      if ( _Control == null )
+      {
+        return;
+      }
+
+      var slider = (Slider)_Control;
+
+      var sliderRect = slider.GetSliderRect();
+
+      RenderSliderHandle( sliderRect.Left, sliderRect.Top, sliderRect.Width, sliderRect.Height, slider.MouseOverSlider, slider.SliderPushed );
+    }
+
+
+
+    public void RenderSliderHandle( int x, int y, int width, int height, bool mouseOverSlider, bool sliderPushed )
+    {
+      if ( sliderPushed )
+      {
+        DrawSunkenRectangle( x, y, width, height, ColorControlBackground );
+        FillRectangle( x + 2, y + 2, width - 4, height - 4, ColorControlBackgroundSelected );
+      }
+      else if ( mouseOverSlider )
+      {
+        DrawRaisedRectangle( x, y, width, height, ColorControlBackground );
+        FillRectangle( x + 2, y + 2, width - 4, height - 4, ColorControlBackgroundMouseOver );
+      }
+      else
+      {
+        DrawRaisedRectangle( x, y, width, height, ColorControlBackground );
+        FillRectangle( x + 2, y + 2, width - 4, height - 4, ColorControlBackground );
+      }
     }
 
 

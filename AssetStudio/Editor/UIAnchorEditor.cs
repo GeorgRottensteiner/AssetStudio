@@ -13,7 +13,7 @@ namespace AssetStudio.Editor
   {
     protected AssetPropsContext           _context = null;
 
-    private SingleActionPopupControl      _popupControl = null;
+    private ToolStripDropDown             _popupControl = null;
 
     private AnchorEditor                  _popupEditor = null;
 
@@ -45,17 +45,16 @@ namespace AssetStudio.Editor
 
       _popupEditor.StartPosition = FormStartPosition.Manual;
       _popupEditor.Location = new System.Drawing.Point( 0, 0 );
+      _popupEditor.TopLevel = false;
       _popupEditor.Visible = true;
 
-      _popupControl = new SingleActionPopupControl( _popupEditor );
-      _popupControl.Location = new System.Drawing.Point( args.Bounds.Location.X, yPos );
-      _popupControl.ClientSize = _popupEditor.Size;
-      _popupControl.HandleDestroyed += Popup_HandleDestroyed;
 
-      _popupControl.Show();
+      _popupControl = new ToolStripDropDown();
+      _popupControl.Items.Add( new ToolStripControlHost( _popupEditor ) );
+      _popupControl.Show( args.Bounds.Location.X, yPos );
+      _popupControl.Closed += Popup_HandleDestroyed;
 
-      object owner = new object(); // The owner object to prevent GC
-      UIBrowseGenericListEditor.SetWindowLongPtr( new HandleRef( owner, _popupControl.Handle ), (int)UIBrowseGenericListEditor.WindowLongFlags.GWLP_HWNDPARENT, args.Owner.Handle );
+      //_popupControl.Show();
 
       _popupEditor.Focus();
 

@@ -1,10 +1,11 @@
-﻿using AssetStudio.Assets;
+using AssetStudio.Assets;
 using GR;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
 using System.Drawing;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -250,7 +251,7 @@ namespace AssetStudio
         {
           if ( assetItem.Type == AssetType.LAYEREDTILEMAP )
           {
-            ContextMenuStrip    menu = new ContextMenuStrip();
+            var    menu = new ContextMenuStrip();
 
             menu.Items.Add( new ToolStripMenuItem( "Export to .csv in clipboard", null, OnMapExportToClipboard ) );
             menu.Items.Add( new ToolStripMenuItem( "Export to typescript in clipboard", null, OnMapExportToClipboardTypeScript ) );
@@ -258,11 +259,100 @@ namespace AssetStudio
           }
           else if ( assetItem.Type == AssetType.TILESET )
           {
-            ContextMenuStrip    menu = new ContextMenuStrip();
+            var    menu = new ContextMenuStrip();
 
             menu.Items.Add( new ToolStripMenuItem( "Auto-Import ImageSets", null, OnTilesetImportImageSets ) );
             menu.Show( _Project.AssetTree.PointToScreen( point ) );
           }
+          else if ( assetItem.Type == AssetType.TEXT_BASE )
+          {
+            var    menu = new ContextMenuStrip();
+
+            menu.Items.Add( new ToolStripMenuItem( "Validate UTF-8 encoding", null, OnTextBaseValidateEncoding ) );
+            menu.Show( _Project.AssetTree.PointToScreen( point ) );
+          }
+        }
+      }
+    }
+
+
+
+    private static bool IsLegalUnicode( string text )
+    {
+      for ( int i = 0; i < text.Length; i++ )
+      {
+        var uc = char.GetUnicodeCategory( text, i );
+
+        if ( uc == UnicodeCategory.Surrogate )
+        {
+          // Unpaired surrogate, like  "😵"[0] + "A" or  "😵"[1] + "A"
+          return false;
+        }
+        else if ( uc == UnicodeCategory.OtherNotAssigned )
+        {
+          // \uF000 or \U00030000
+          return false;
+        }
+
+        // Correct high-low surrogate, we must skip the low surrogate
+        // (it is correct because otherwise it would have been a 
+        // UnicodeCategory.Surrogate)
+        if ( char.IsHighSurrogate( text, i ) )
+        {
+          i++;
+        }
+      }
+      return true;
+    }
+
+
+
+    private void OnTextBaseValidateEncoding( object sender, EventArgs e )
+    {
+      var assetTextBase = (Assets.AssetTextbase)_Project.m_ContextNode.Tag;
+
+      for ( int i = 0; i < assetTextBase.m_Textbase.TableCount; ++i )
+      {
+        var table = assetTextBase.m_Textbase.TableByIndex( i );
+        if ( table is GR.Text.Textbase.KeyTable kt )
+        {
+          var origLang = kt.LangID;
+          for ( int l = 0; l < kt.LangCount; ++l )
+          {
+            var lang = kt.Language( l );
+            kt.LangID = lang;
+            foreach ( var key in kt.Keys )
+            {
+              if ( !IsLegalUnicode( key ) )
+              {
+                Debug.Log( $"In Table {kt.Name}, key '{key}' is not valid UTF-8!" );
+              }
+              var value = kt.Entry( key );
+              if ( !IsLegalUnicode( value ) )
+              {
+                Debug.Log( $"In Table {kt.Name}, value '{value}' for key '{key}' is not valid UTF-8!" );
+              }
+            }
+          }
+          kt.LangID = origLang;
+        }
+        else if ( table is GR.Text.Textbase.SequentialTable st )
+        {
+          var origLang = st.LangID;
+          for ( int l = 0; l < st.LangCount; ++l )
+          {
+            var lang = st.Language( l );
+            st.LangID = lang;
+            for ( int k = 0; k < st.EntryCount; ++k )
+            {
+              var value = st.Entry( k );
+              if ( !IsLegalUnicode( value ) )
+              {
+                Debug.Log( $"In Table {st.Name}, value '{value}' for index '{k}' is not valid UTF-8!" );
+              }
+            }
+          }
+          st.LangID = origLang;
         }
       }
     }
@@ -1364,7 +1454,7 @@ namespace AssetStudio
       TreeNode DestinationNode = ( (TreeView)sender ).GetNodeAt( pt );
 
       if ( ( DestinationNode != null )
-      && ( DestinationNode.Level >= 3 ) )
+      &&   ( DestinationNode.Level >= 3 ) )
       {
         if ( ( e.KeyState & 8 ) != 0 )
         {
@@ -1402,6 +1492,10 @@ namespace AssetStudio
     private void treeAssets_MouseDoubleClick( object sender, MouseEventArgs e )
     {
       if ( treeAssets.SelectedNode == null )
+      {
+        return;
+      }
+      if ( e.Button != MouseButtons.Left )
       {
         return;
       }

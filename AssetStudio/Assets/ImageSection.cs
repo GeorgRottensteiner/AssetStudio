@@ -26,7 +26,7 @@ namespace AssetStudio.Assets
       System.Drawing.Rectangle rect = new System.Drawing.Rectangle( 0, 0, Section.m_Width, Section.m_Height );
 
       if ( ( ( Section.m_Flags & (uint)Xtreme.XMTextureSection.Flags.TSF_ROTATE_270 ) == (uint)Xtreme.XMTextureSection.Flags.TSF_ROTATE_270 )
-      || ( ( Section.m_Flags & (uint)Xtreme.XMTextureSection.Flags.TSF_ROTATE_270 ) == (uint)Xtreme.XMTextureSection.Flags.TSF_ROTATE_90 ) )
+      ||   ( ( Section.m_Flags & (uint)Xtreme.XMTextureSection.Flags.TSF_ROTATE_270 ) == (uint)Xtreme.XMTextureSection.Flags.TSF_ROTATE_90 ) )
       {
         int Temp = rect.Width;
         rect.Width = rect.Height;
@@ -89,13 +89,14 @@ namespace AssetStudio.Assets
         int   DisplayX = X;
         int   DisplayY = Y;
 
+        /*
         if ( ( ( sectionFlags & (uint)Xtreme.XMTextureSection.Flags.TSF_ROTATE_270 ) == (uint)Xtreme.XMTextureSection.Flags.TSF_ROTATE_270 )
         ||   ( ( sectionFlags & (uint)Xtreme.XMTextureSection.Flags.TSF_ROTATE_270 ) == (uint)Xtreme.XMTextureSection.Flags.TSF_ROTATE_90 ) )
         {
           int Temp = DisplayWidth;
           DisplayWidth = DisplayHeight;
           DisplayHeight = Temp;
-        }
+        }*/
 
         if ( ( sectionFlags & (uint)Xtreme.XMTextureSection.Flags.TSF_HCENTER ) > 0 )
         {
@@ -172,7 +173,7 @@ namespace AssetStudio.Assets
       {
         return null;
       }
-      return AssetImage.EditorImage.GetImage( Section.m_XOffset, Section.m_YOffset, Section.m_Width, Section.m_Height );
+      return (GR.Image.MemoryImage)AssetImage.EditorImage.GetImage( Section.m_XOffset, Section.m_YOffset, Section.m_Width, Section.m_Height );
     }
 
 

@@ -3,7 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.Drawing.Imaging;
 using System.Text;
-using System.Windows.Media.Media3D;
+
+
 
 namespace AssetStudio.Assets
 {
@@ -82,30 +83,30 @@ namespace AssetStudio.Assets
             ushort    width   = igfFile.UInt16At( 6 );
             ushort    height  = igfFile.UInt16At( 8 );
             uint      colorKey = igfFile.UInt32At( 10 );
-            System.Drawing.Imaging.PixelFormat    pixel = System.Drawing.Imaging.PixelFormat.Undefined;
+            GR.Drawing.PixelFormat    pixel = GR.Drawing.PixelFormat.Undefined;
 
             switch ( bitsPerPixel )
             {
               case 1:
-                pixel = System.Drawing.Imaging.PixelFormat.Format1bppIndexed;
+                pixel = GR.Drawing.PixelFormat.Format1bppIndexed;
                 break;
               case 4:
-                pixel = System.Drawing.Imaging.PixelFormat.Format4bppIndexed;
+                pixel = GR.Drawing.PixelFormat.Format4bppIndexed;
                 break;
               case 8:
-                pixel = System.Drawing.Imaging.PixelFormat.Format8bppIndexed;
+                pixel = GR.Drawing.PixelFormat.Format8bppIndexed;
                 break;
               case 15:
-                pixel = System.Drawing.Imaging.PixelFormat.Format16bppRgb555;
+                pixel = GR.Drawing.PixelFormat.Format16bppRgb555;
                 break;
               case 16:
-                pixel = System.Drawing.Imaging.PixelFormat.Format16bppRgb565;
+                pixel = GR.Drawing.PixelFormat.Format16bppRgb565;
                 break;
               case 24:
-                pixel = System.Drawing.Imaging.PixelFormat.Format24bppRgb;
+                pixel = GR.Drawing.PixelFormat.Format24bppRgb;
                 break;
               case 32:
-                pixel = System.Drawing.Imaging.PixelFormat.Format32bppArgb;
+                pixel = GR.Drawing.PixelFormat.Format32bppArgb;
                 break;
               default:
                 Debug.Log( "IGF unsupported bit depth " + bitsPerPixel );
@@ -156,7 +157,7 @@ namespace AssetStudio.Assets
                                     int width   = (int)memIn3.ReadUInt32();
                                     int height  = (int)memIn3.ReadUInt32();
 
-                                    PixelFormat format = FormatFromGRI( memIn3.ReadUInt32() );
+                                    GR.Drawing.PixelFormat format = FormatFromGRI( memIn3.ReadUInt32() );
 
                                     EditorImage = new GR.Image.MemoryImage( width, height, format );
 
@@ -195,7 +196,7 @@ namespace AssetStudio.Assets
 
           if ( img != null )
           {
-            EditorImage = new GR.Image.MemoryImage( img.Width, img.Height, img.PixelFormat );
+            EditorImage = new GR.Image.MemoryImage( img.Width, img.Height, (GR.Drawing.PixelFormat)img.PixelFormat );
 
             GR.Image.FastImage        memImage = GR.Image.FastImage.FromImage( img );
 
@@ -215,27 +216,27 @@ namespace AssetStudio.Assets
 
 
 
-    private PixelFormat FormatFromGRI( uint GRIFormat )
+    private GR.Drawing.PixelFormat FormatFromGRI( uint GRIFormat )
     {
       switch ( GRIFormat )
       {
         case 1:
-          return PixelFormat.Format8bppIndexed;
+          return GR.Drawing.PixelFormat.Format8bppIndexed;
         case 2:
-          return PixelFormat.Format16bppArgb1555;
+          return GR.Drawing.PixelFormat.Format16bppArgb1555;
         case 3:
-          return PixelFormat.Format16bppRgb555;
+          return GR.Drawing.PixelFormat.Format16bppRgb555;
         case 4:
-          return PixelFormat.Format16bppRgb565;
+          return GR.Drawing.PixelFormat.Format16bppRgb565;
         case 5:
-          return PixelFormat.Format24bppRgb;
+          return GR.Drawing.PixelFormat.Format24bppRgb;
         case 6:
-          return PixelFormat.Format32bppRgb;
+          return GR.Drawing.PixelFormat.Format32bppRgb;
         case 7:
-          return PixelFormat.Format32bppArgb;
+          return GR.Drawing.PixelFormat.Format32bppArgb;
         case 8:
           // A8
-          return PixelFormat.Format8bppIndexed;
+          return GR.Drawing.PixelFormat.Format8bppIndexed;
         case 9:
           //IF_A4R4G4B4,
           break;
@@ -243,9 +244,9 @@ namespace AssetStudio.Assets
           //IF_COMPLEX,
           break;
         case 11:
-          return PixelFormat.Format4bppIndexed;
+          return GR.Drawing.PixelFormat.Format4bppIndexed;
         case 12:
-          return PixelFormat.Format1bppIndexed;
+          return GR.Drawing.PixelFormat.Format1bppIndexed;
         case 13:
           //IF_INDEX2,
           break;

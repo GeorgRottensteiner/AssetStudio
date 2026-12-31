@@ -1,4 +1,4 @@
-﻿using GR.Math;
+using GR.Math;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -179,7 +179,7 @@ namespace DecentForms
       }
       catch ( Exception ex )
       {
-        Debug.Log( $"Failed to create GUI component for class '{Class}': {ex.Message}" );
+        Debug.Log( $"Failed to create GUI component for class '{Class}': {ex.ToString()}" );
         return null;
       }
     }

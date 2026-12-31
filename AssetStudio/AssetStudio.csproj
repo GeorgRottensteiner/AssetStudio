@@ -20,10 +20,11 @@
     <ApplicationIcon>res\brick.ico</ApplicationIcon>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <UseWindowsForms>true</UseWindowsForms>
-    <UseWPF>true</UseWPF>
+    <UseWPF>False</UseWPF>
     <ImportWindowsDesktopTargets>true</ImportWindowsDesktopTargets>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PlatformTarget>x86</PlatformTarget>
+    <DefineConstants>OS_WINDOWS</DefineConstants>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|x86' ">
     <OutputPath>bin\x86\Debug\</OutputPath>
@@ -41,12 +42,6 @@
     <Page Remove="GUI\**" />
   </ItemGroup>
   <ItemGroup>
-    <Reference Include="CommonSharpLib">
-      <HintPath>ExternalLibs\CommonSharpLib.dll</HintPath>
-    </Reference>
-    <Reference Include="XtremeManaged">
-      <HintPath>ExternalLibs\XtremeManaged.dll</HintPath>
-    </Reference>
     <Reference Update="System.Core">
       <RequiredTargetFramework>3.5</RequiredTargetFramework>
     </Reference>
@@ -55,6 +50,7 @@
     <None Include="..\.editorconfig">
       <Link>.editorconfig</Link>
     </None>
+    <None Include="..\ExternalLibs\vector.netmodule" Link="vector.netmodule" />
     <Compile Update="CustomPropertyDescriptor.cs" />
     <Compile Update="Editor\AnchorEditor.cs">
       <SubType>Form</SubType>
@@ -95,13 +91,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="res\brick.ico" />
-    <Content Include="DX8Renderer.dll">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
     <Content Include="Properties\close.ico" />
-    <Content Include="vector.netmodule">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="DockPanelSuite.ThemeVS2005" Version="3.1.1" />
@@ -132,7 +122,6 @@
     <EmbeddedResource Remove="AssetProps\OldSoundProps.resx" />
   </ItemGroup>
   <ItemGroup>
-    <None Remove="DX8Renderer.dll" />
     <None Remove="vector.netmodule" />
   </ItemGroup>
   <ItemGroup>
@@ -144,13 +133,21 @@
     <Compile Include="P:\Common#\Forms\Util.cs" Link="Common\Util.cs" />
     <Compile Include="P:\Common#\Forms\WindowStateManager.cs" Link="Common\WindowStateManager.cs" />
     <Compile Include="P:\Common#\Imaging\FastImage.cs" Link="Common\FastImage.cs" />
-    <Compile Include="P:\Common#\Imaging\IImage.cs" Link="Common\IImage.cs" />
     <Compile Include="P:\Common#\Imaging\MemoryImage.cs" Link="Common\MemoryImage.cs" />
     <Compile Include="P:\Common#\Math\Plane.cs" Link="Common\Plane.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DecentForms.Base\DecentForms.Base.csproj" />
+    <ProjectReference Include="..\DecentForms.WinForms\DecentForms.WinForms.csproj" />
     <ProjectReference Include="..\DecentForms.Xtreme\DecentForms.Xtreme.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="CommonSharpLib">
+      <HintPath>..\ExternalLibs\CommonSharpLib.dll</HintPath>
+    </Reference>
+    <Reference Include="XtremeManaged">
+      <HintPath>..\ExternalLibs\XtremeManaged.dll</HintPath>
+    </Reference>
   </ItemGroup>
   <ItemGroup>
     <None Update="Arial14.igf">

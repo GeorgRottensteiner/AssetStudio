@@ -12,7 +12,7 @@ namespace AssetStudio.PropertyGrid
 {
   public interface IPropertyEditor
   {
-    public delegate void delEditorClosed( object newValue );
+    public delegate void delEditorClosed( object newValue, bool cancelled );
 
 
     public event delEditorClosed    EditorClosed;

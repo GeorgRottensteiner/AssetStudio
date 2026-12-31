@@ -10,6 +10,7 @@ namespace AssetStudio.Editor
   {
     protected override void AddItemsToList( AssetProject project, AssetStudio.Assets.Item currentItem, ListBox list )
     {
+      list.Items.Add( Constants.ASSET_NONE );
       if ( project.Items.ContainsKey( AssetType.FONT ) )
       {
         foreach ( String key in project.Items[AssetType.FONT].Assets.Keys )

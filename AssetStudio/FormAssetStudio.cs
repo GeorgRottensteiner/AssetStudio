@@ -142,6 +142,7 @@ namespace AssetStudio
       formProject.Visible = true;
       page.Tag = project;
       project.TabPage = page;
+      formProject.Dock = DockStyle.Fill;
 
       project.GUIManager.NoFontDefinedFallbackFont = new DecentForms.FontX( m_DefaultFont );
 
@@ -1545,17 +1546,6 @@ namespace AssetStudio
     private void toolStripBtnSplitterPanel_Click( object sender, EventArgs e )
     {
       ActiveProject.ProjectForm.CreateGUIElement( "SplitterPanel", "New Splitter Panel" );
-    }
-
-
-
-    protected override void WndProc( ref Message m )
-    {
-      base.WndProc( ref m );
-      if ( PopupWindowHelper.Instance != null )
-      {
-        PopupWindowHelper.Instance.ForwardWndProc( ref m );
-      }
     }
 
 

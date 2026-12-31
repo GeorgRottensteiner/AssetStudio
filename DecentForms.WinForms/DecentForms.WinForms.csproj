@@ -11,4 +11,10 @@
     <ProjectReference Include="..\DecentForms.Base\DecentForms.Base.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Reference Include="CommonSharpLib">
+      <HintPath>..\ExternalLibs\CommonSharpLib.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
 </Project>

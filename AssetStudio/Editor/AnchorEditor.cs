@@ -3,10 +3,11 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Text;
+using System.Windows.Forms;
 
 namespace AssetStudio.Editor
 {
-  public class AnchorEditor : ModalForm
+  public class AnchorEditor : Form
   {
     private DecentForms.Control       _control = null;
     private System.Windows.Forms.Button btnAnchorTop;

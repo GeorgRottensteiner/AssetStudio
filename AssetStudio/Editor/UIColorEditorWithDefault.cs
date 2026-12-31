@@ -1,6 +1,8 @@
-﻿using AssetStudio.Assets.Models;
+﻿using AssetStudio.AssetProps;
+using AssetStudio.Assets.Models;
 using AssetStudio.PropertyGrid;
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Text;
@@ -30,11 +32,16 @@ namespace AssetStudio.Editor
 
     public override void PaintValue( PaintValueArgs e )
     {
+      _context = (AssetPropsContext)e.Context;
+
       var colorHolder = (ColorHolder)e.Value;
 
       if ( colorHolder.UseDefault )
       {
         e.DisplayText = "Default";
+
+        var color = System.Drawing.Color.FromArgb( (int)_context.Project.GUIManager.Color[(int)colorHolder.ColorIndex] );
+        e.Graphics.FillRectangle( new System.Drawing.SolidBrush( color ), e.Bounds );
       }
       else
       {
@@ -63,19 +70,28 @@ namespace AssetStudio.Editor
 
 
 
-    protected override object OnItemSelected( AssetProject project, Assets.Item editedObject, ListBox itemList, object value )
+    protected override void OnItemSelected( AssetProject project, Assets.Item editedObject, ListBox itemList )
     {
+      if ( Cancelled )
+      {
+        OnEditorClosed( null );
+        return;
+      }
+
       Assets.GUIElement guiElement = (Assets.GUIElement)editedObject;
-      var               colorHolder = (ColorHolder)value;
+      var               colorHolder = (ColorHolder)_context.Property.Value;
       if ( itemList.SelectedIndex == 0 )
       {
         colorHolder.UseDefault = true;
         colorHolder.ColorValue = 0;
         guiElement.Invalidate();
         project.Modified = true;
-        return colorHolder;
+
+        OnEditorClosed( colorHolder );
+        return;
       }
 
+      
       uint  startColor = 0xffffffff;
       if ( !colorHolder.UseDefault )
       {
@@ -87,15 +103,21 @@ namespace AssetStudio.Editor
       }
 
       var colDlg = new ColorPicker( startColor );
-      if ( colDlg.ShowDialog() == DialogResult.OK )
+      if ( colDlg.ShowDialog( _context.PropsDialog ) == DialogResult.OK )
       {
         colorHolder.UseDefault = false;
         colorHolder.ColorValue = (uint)colDlg.SelectedColor;
+        Cancelled = false;
+        OnEditorClosed( colorHolder );
+      }
+      else
+      {
+        Cancelled = true;
+        OnEditorClosed( null );
       }
 
       guiElement.Invalidate();
       project.Modified = true;
-      return colorHolder;
     }
 
   }

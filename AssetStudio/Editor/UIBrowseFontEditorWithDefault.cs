@@ -12,6 +12,8 @@ namespace AssetStudio.Editor
       list.Items.Add( Constants.ASSET_DEFAULT );
 
       base.AddItemsToList( project, currentItem, list );
+
+      list.Items.Remove( Constants.ASSET_NONE );
     }
   }
 }

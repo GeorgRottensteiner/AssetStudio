@@ -24,8 +24,53 @@ namespace AssetStudio.PropertyGrid
       PROPERTY_CUSTOM_EDITOR_BUTTON
     }
 
+    public class HitResult
+    {
+      public HitArea                    Area = HitArea.NOTHING;
+      public string?                    Category = null;
+      public CustomPropertyDescriptor?  Property = null;
+      public int                        ItemIndex = -1; 
+      
+
+
+      public static bool operator==(HitResult a, HitResult b)
+      {
+        return (a.Area == b.Area )
+            && (a.Category == b.Category )
+            && (a.Property == b.Property )
+            && (a.ItemIndex == b.ItemIndex );
+      }
+      public static bool operator !=( HitResult a, HitResult b )
+      {
+        return ( a.Area != b.Area )
+            || ( a.Category != b.Category )
+            || ( a.Property != b.Property )
+            || ( a.ItemIndex != b.ItemIndex );
+      }
+
+      public override bool Equals( object? obj )
+      {
+        if ( ReferenceEquals( this, obj ) )
+        {
+          return true;
+        }
+        if ( ReferenceEquals( obj, null ) )
+        {
+          return false;
+        }
+        return this == (HitResult)obj;
+      }
+
+      public override int GetHashCode()
+      {
+        throw new NotImplementedException();
+      }
+    }
+
+
     private object?                         _propertyOwnerObject = null;
     private List<CustomPropertyDescriptor>  _properties = new();
+    private CustomPropertyDescriptor?       _selectedProperty = null;
     private int                             _selectedIndex = -1;
     private int                             _rowHeight = 22;
     private int                             _categoryHeaderHeight = 26;
@@ -37,9 +82,7 @@ namespace AssetStudio.PropertyGrid
     private int                       _editRow = -1;
     private CustomPropertyDescriptor? _editProp = null;
     private bool                      _editButtonPushed = false;
-    private int                       _editButtonIndex = -1;
-    private int                       _mouseDownOnItemIndex = -1;
-    private HitArea                   _mouseDownHitArea = HitArea.NOTHING;
+    private HitResult                 _mouseDownHitArea = new HitResult() { Area = HitArea.NOTHING };
 
     private VScrollBar                _vScroll = new();
 
@@ -55,6 +98,7 @@ namespace AssetStudio.PropertyGrid
     public event EventHandler<CustomPropertyGridStartEditorEventArgs>?  EditItem;
     public event EventHandler<PropertyValueChangedEventArgs>?           PropertyValueChanged;
     public event EventHandler<CustomPropertyGridDrawItemEventArgs>?     DrawItem;
+    public event EventHandler<CategoryToggledEventArgs>?                CategoryToggled;
 
 
 
@@ -288,6 +332,11 @@ namespace AssetStudio.PropertyGrid
         {
           g.DrawLine( Pens.Black, 0, y + _categoryHeaderHeight - 1, Width - ( _vScroll.Visible ? ScrollbarWidth : 0 ), y + _categoryHeaderHeight - 1 );
         }
+        if ( ( _selectedCategoryItem == category )
+        &&   ( Focused ) )
+        {
+            ControlPaint.DrawFocusRectangle( g, new Rectangle( 0, y, Width - ( _vScroll.Visible ? ScrollbarWidth : 0 ), _categoryHeaderHeight ) );
+        }
 
         // Draw expand/collapse indicator
         Rectangle indicatorRect = new Rectangle(4, y + ( _categoryHeaderHeight - 12) / 2, 12, 12 );
@@ -302,14 +351,15 @@ namespace AssetStudio.PropertyGrid
             bool selected = ( row == _selectedIndex );
             var bgBrush   = selected ? Brushes.LightBlue : Brushes.White;
             g.FillRectangle( bgBrush, 0, y, Width - ( _vScroll.Visible ? ScrollbarWidth : 0 ), _rowHeight );
-            if ( selected )
+            if ( ( selected )
+            &&   ( Focused ) )
             {
               ControlPaint.DrawFocusRectangle( g, new Rectangle( 0, y + 1, Width - 2 - ( _vScroll.Visible ? ScrollbarWidth : 0 ), _rowHeight - 1 ) );
             }
             g.DrawLine( Pens.LightGray, 0, y, Width - ( _vScroll.Visible ? ScrollbarWidth : 0 ), y );
             g.DrawString( prop.Name, Font, Brushes.Black, 4, y + 2 );
 
-            OnDrawItem( g, y, _rowHeight, category, prop );
+            OnDrawItem( g, y, _rowHeight, category, prop, row );
 
             y += _rowHeight;
             row++;
@@ -390,7 +440,23 @@ namespace AssetStudio.PropertyGrid
       }
     }
 
-    
+
+
+
+    public class CategoryToggledEventArgs : EventArgs
+    {
+      public string Category { get; }
+      public bool Collapsed { get; }
+
+
+
+      public CategoryToggledEventArgs( string category, bool collapsed )
+      {
+        Category = category;
+        Collapsed = collapsed;
+      }
+    }
+
 
 
     public class PropertyValueChangedEventArgs : EventArgs
@@ -413,10 +479,9 @@ namespace AssetStudio.PropertyGrid
 
     // Store button bounds for each row for hit testing
     private Dictionary<int, Rectangle> _editorButtonBounds = new();
+    private string? _selectedCategoryItem;
 
-
-
-    private void OnDrawItem(Graphics g, int y, int rowHeight, string category, CustomPropertyDescriptor prop )
+    private void OnDrawItem(Graphics g, int y, int rowHeight, string category, CustomPropertyDescriptor prop, int itemIndex )
     {
       object value = prop.Value;
       var bounds = new Rectangle( Width / 2 + 24, y + 2, Width / 2 - ( _vScroll.Visible ? ScrollbarWidth : 0 ) - 8 - 24, rowHeight - 4 );
@@ -436,7 +501,7 @@ namespace AssetStudio.PropertyGrid
         {
           // Draw editor preview
           var previewBounds = new Rectangle( Width / 2 + 4, y + 2, 16, rowHeight - 4 );
-          var pve = new PaintValueArgs( g, previewBounds, value );
+          var pve = new PaintValueArgs( g, previewBounds, value, Tag );
           prop.Editor.PaintValue( pve );
 
           // draw a border around the preview
@@ -459,7 +524,7 @@ namespace AssetStudio.PropertyGrid
 
         var states = ButtonState.Flat;
         if ( ( _editButtonPushed )
-        &&   ( _editRow == _editButtonIndex ) )
+        &&   ( _selectedIndex == itemIndex ) )
         {
           states |= ButtonState.Pushed;
         }
@@ -512,95 +577,56 @@ namespace AssetStudio.PropertyGrid
       }
       base.OnMouseUp( e );
 
-      int y = -_scrollOffset;
-      int row = 0;
-      foreach ( var category in _categoryOrder )
+      var hitResult = HitTest( e.X, e.Y );
+
+      if ( hitResult != _mouseDownHitArea )
       {
-        y += _categoryHeaderHeight;
-        bool expanded = _categoryExpanded.TryGetValue( category, out bool expd ) ? expd : true;
-        if ( expanded )
-        {
-          foreach ( var prop in _categories[category] )
-          {
-            var bounds = new Rectangle( Width / 2 + 4, y + 2, Width / 2 - ( _vScroll.Visible ? ScrollbarWidth : 0 ) - 8, _rowHeight - 4 );
-            if ( ( bounds.Contains( e.Location ) )
-            &&   ( row == _mouseDownOnItemIndex ) )
-            {
-              bool hasCustomEditor = ( prop.Editor != null );
-              Rectangle buttonRect = Rectangle.Empty;
-              if ( hasCustomEditor )
-              {
-                int buttonWidth = _rowHeight - 6;
-                buttonRect = new Rectangle( bounds.Right - buttonWidth, bounds.Top, buttonWidth, bounds.Height );
-              }
-              if ( ( hasCustomEditor )
-              &&   ( buttonRect.Contains( e.Location ) ) )
-              {
-                //if ( !prop.IsReadOnly )
-                {
-                  StartEdit( row, prop, y );
-                  return;
-                }
-              }
-              if ( ( e.Y >= y )
-              &&   ( e.Y < y + _rowHeight )
-              &&   ( !hasCustomEditor || !buttonRect.Contains( e.Location ) ) )
-              {
-                /*
-                if ( prop.IsReadOnly )
-                {
-                  return;
-                }*/
-                StartEdit( row, prop, y );
-                return;
-              }
-            }
-            y += _rowHeight;
-            ++row;
-          }
-        }
-        else
-        {
-          row += _categories[category].Count;
-        }
+        return;
+      }
+
+      switch ( hitResult.Area )
+      {
+        case HitArea.PROPERTY_CUSTOM_EDITOR_BUTTON:
+          StartEdit( hitResult.ItemIndex, hitResult.Property!, GetItemBounds( hitResult.ItemIndex ).Y );
+          return;
       }
     }
 
 
 
-    protected HitArea HitTest( Point pos )
+    protected HitResult HitTest( int x, int y )
     {
-      int y = -_scrollOffset;
+      int curY = -_scrollOffset;
       int row = 0;
       foreach ( var category in _categoryOrder )
       {
-        Rectangle indicatorRect = new Rectangle( 4, y + ( _categoryHeaderHeight - 12 ) / 2, 12, 12 );
+        Rectangle indicatorRect = new Rectangle( 4, curY + ( _categoryHeaderHeight - 12 ) / 2, 12, 12 );
 
         // Check if click is on expand/collapse indicator
-        if ( ( pos.Y >= y )
-        &&   ( pos.Y < y + _categoryHeaderHeight )
-        &&   ( pos.X >= indicatorRect.Left )
-        &&   ( pos.X <= indicatorRect.Right ) )
+        if ( ( y >= curY )
+        &&   ( y < curY + _categoryHeaderHeight )
+        &&   ( x >= indicatorRect.Left )
+        &&   ( x <= indicatorRect.Right ) )
         {
-          return HitArea.CATEGORY_COLLAPSE;
+          return new HitResult() { Area = HitArea.CATEGORY_COLLAPSE, Category = category };
         }
-        if ( ( pos.Y >= y )
-        &&   ( pos.Y < y + _categoryHeaderHeight ) )
+        if ( ( y >= curY )
+        &&   ( y < curY + _categoryHeaderHeight ) )
         {
-          return HitArea.CATEGORY_ITEM;
+          return new HitResult() { Area = HitArea.CATEGORY_ITEM, Category = category };
         }
 
-        y += _categoryHeaderHeight;
+        curY += _categoryHeaderHeight;
         bool expanded = _categoryExpanded.TryGetValue( category, out bool expd ) ? expd : true;
         if ( expanded )
         {
           foreach ( var prop in _categories[category] )
           {
-            if ( ( pos.Y >= y )
-            &&   ( pos.Y < y + _rowHeight ) )
+            if ( ( y >= curY )
+            &&   ( y < curY + _rowHeight ) )
             {
-              var boundsValueArea = new Rectangle( Width / 2 + 4, y + 2, Width / 2 - (_vScroll.Visible ? ScrollbarWidth : 0) - 8, _rowHeight - 4 );
-              if ( boundsValueArea.Contains( pos ) )
+              var boundsValueArea = new Rectangle( Width / 2 + 4, curY + 2, Width / 2 - (_vScroll.Visible ? ScrollbarWidth : 0 ) - 8, _rowHeight - 4 );
+              if ( boundsValueArea.Contains( x, y ) )
               {
                 bool hasCustomEditor = ( prop.Editor != null );
                 Rectangle buttonRect = Rectangle.Empty;
@@ -610,18 +636,18 @@ namespace AssetStudio.PropertyGrid
                   buttonRect = new Rectangle( boundsValueArea.Right - buttonWidth, boundsValueArea.Top, buttonWidth, boundsValueArea.Height );
                 }
                 if ( ( hasCustomEditor )
-                &&   ( buttonRect.Contains( pos ) ) )
+                &&   ( buttonRect.Contains( x, y ) ) )
                 {
-                  return HitArea.PROPERTY_CUSTOM_EDITOR_BUTTON;
+                  return new HitResult() { Area = HitArea.PROPERTY_CUSTOM_EDITOR_BUTTON, Category = category, Property = prop, ItemIndex = row };
                 }
               }
-              if ( pos.X >= Width / 2 + 4 )
+              if ( x >= Width / 2 + 4 )
               {
-                return HitArea.PROPERTY_VALUE;
+                return new HitResult() { Area = HitArea.PROPERTY_VALUE, Category = category, Property = prop, ItemIndex = row };
               }
-              return HitArea.PROPERTY_NAME;
+              return new HitResult() { Area = HitArea.PROPERTY_NAME, Category = category, Property = prop, ItemIndex = row };
             }
-            y += _rowHeight;
+            curY += _rowHeight;
             row++;
           }
         }
@@ -630,113 +656,98 @@ namespace AssetStudio.PropertyGrid
           row += _categories[category].Count;
         }
       }
-      return HitArea.NOTHING;
+      return new HitResult() { Area = HitArea.NOTHING };
+    }
+
+
+
+    protected override void OnMouseDoubleClick( MouseEventArgs e )
+    {
+      var _mouseDownHitArea = HitTest( e.X, e.Y );
+      if ( IsEditorActive() )
+      {
+        if ( _editProp != _mouseDownHitArea.Property )
+        {
+          EndEdit( false );
+        }
+      }
+      base.OnMouseDown( e );
+      Focus();
+
+      if ( _mouseDownHitArea.ItemIndex != _selectedIndex )
+      {
+        EndEdit( false );
+        _selectedIndex = _mouseDownHitArea.ItemIndex;
+        _selectedProperty = _mouseDownHitArea.Property;
+        Invalidate();
+      }
+
+      switch ( _mouseDownHitArea.Area )
+      {
+        case HitArea.PROPERTY_VALUE:
+          _selectedIndex = _mouseDownHitArea.ItemIndex;
+          _selectedProperty = _mouseDownHitArea.Property;
+          if ( _selectedProperty != null )
+          {
+            StartEdit( _selectedIndex, _selectedProperty, GetRowY( _selectedIndex ) - _scrollOffset );
+          }
+          return;
+      }
     }
 
 
 
     protected override void OnMouseDown( MouseEventArgs e )
     {
+      _mouseDownHitArea = HitTest( e.X, e.Y );
+
       if ( IsEditorActive() )
       {
-        return;
+        if ( _mouseDownHitArea.ItemIndex != _selectedIndex )
+        {
+          EndEdit( false );
+        }
       }
       base.OnMouseDown( e );
       Focus();
 
-      _mouseDownHitArea = HitArea.NOTHING;
-      int y = -_scrollOffset;
-      int row = 0;
-      foreach ( var category in _categoryOrder )
+      if ( _mouseDownHitArea.ItemIndex != _selectedIndex )
       {
-        Rectangle indicatorRect = new Rectangle( 4, y + ( _categoryHeaderHeight - 12 ) / 2, 12, 12 );
+        EndEdit( false );
+        _selectedIndex = _mouseDownHitArea.ItemIndex;
+        _selectedProperty = _mouseDownHitArea.Property;
+        Invalidate();
+      }
 
-        // Check if click is on expand/collapse indicator
-        if ( ( e.Y >= y )
-        &&   ( e.Y < y + _categoryHeaderHeight )
-        &&   ( e.X >= indicatorRect.Left )
-        &&   ( e.X <= indicatorRect.Right ) )
-        {
-          _mouseDownHitArea = HitArea.CATEGORY_COLLAPSE;
-          if ( _categoryExpanded[category] )
+      string?  newCategoryItem = null;
+      if ( _mouseDownHitArea.Area == HitArea.CATEGORY_ITEM )
+      {
+        newCategoryItem = _mouseDownHitArea.Category;
+      }
+      if ( newCategoryItem != _selectedCategoryItem )
+      {
+        _selectedCategoryItem = newCategoryItem;
+        Invalidate();
+      }
+
+      switch ( _mouseDownHitArea.Area )
+      {
+        case HitArea.CATEGORY_COLLAPSE:
+          if ( _categoryExpanded[_mouseDownHitArea.Category!] )
           {
-            CollapseCategory( category );
+            CollapseCategory( _mouseDownHitArea.Category! );
           }
           else
           {
-            ExpandCategory( category );
+            ExpandCategory( _mouseDownHitArea.Category! );
           }
           return;
-        }
-        if ( ( e.Y >= y )
-        &&   ( e.Y < y + _categoryHeaderHeight ) )
-        {
-          _mouseDownHitArea = HitArea.CATEGORY_ITEM;
+        case HitArea.PROPERTY_CUSTOM_EDITOR_BUTTON:
+          _editButtonPushed = true;
+          _selectedIndex    = _mouseDownHitArea.ItemIndex;
+          _selectedProperty = _mouseDownHitArea.Property;
+          Invalidate();
           return;
-        }
-
-        y += _categoryHeaderHeight;
-        bool expanded = _categoryExpanded.TryGetValue( category, out bool expd ) ? expd : true;
-        if ( expanded )
-        {
-          foreach ( var prop in _categories[category] )
-          {
-            if ( ( e.Y >= y )
-            &&   ( e.Y < y + _rowHeight ) )
-            {
-              var boundsValueArea = new Rectangle( Width / 2 + 4, y + 2, Width / 2 - (_vScroll.Visible ? ScrollbarWidth : 0) - 8, _rowHeight - 4 );
-              if ( boundsValueArea.Contains( e.Location ) )
-              {
-                _mouseDownOnItemIndex = row;
-                if ( _selectedIndex != row )
-                {
-                  EndEdit( false );
-                  _selectedIndex = row;
-                  Invalidate();
-                }
-                bool hasCustomEditor = ( prop.Editor != null );
-                Rectangle buttonRect = Rectangle.Empty;
-                if ( hasCustomEditor )
-                {
-                  int buttonWidth = _rowHeight - 6;
-                  buttonRect = new Rectangle( boundsValueArea.Right - buttonWidth, boundsValueArea.Top, buttonWidth, boundsValueArea.Height );
-                }
-                if ( ( hasCustomEditor )
-                &&   ( buttonRect.Contains( e.Location ) ) )
-                {
-                  _mouseDownHitArea = HitArea.PROPERTY_CUSTOM_EDITOR_BUTTON;
-                  _editButtonPushed = true;
-                  _editButtonIndex = row;
-                  // Clicked the editor button
-                  _selectedIndex = row;
-                  Invalidate();
-                  return;
-                }
-              }
-              if ( e.X >= Width / 2 + 4 )
-              {
-                _mouseDownHitArea = HitArea.PROPERTY_VALUE;
-              }
-              else
-              {
-                _mouseDownHitArea = HitArea.PROPERTY_NAME;
-              }
-              if ( _selectedIndex != row )
-              {
-                EndEdit( false );
-                _selectedIndex = row;
-                Invalidate();
-              }
-              return;
-            }            
-            y += _rowHeight;
-            row++;
-          }
-        }
-        else
-        {
-          row += _categories[category].Count;
-        }
       }
     }
 
@@ -807,13 +818,16 @@ namespace AssetStudio.PropertyGrid
 
 
 
-    private void OnEditorClosed( object newValue )
+    private void OnEditorClosed( object newValue, bool cancelled )
     {
       if ( _editProp != null )
       {
         _editProp.Editor.EditorClosed -= OnEditorClosed;
-        _editProp.Value = newValue;
-        PropertyValueChanged?.Invoke( this, new PropertyValueChangedEventArgs( _propertyOwnerObject!, _editProp, newValue ) );
+        if ( !cancelled )
+        {
+          _editProp.Value = newValue;
+          PropertyValueChanged?.Invoke( this, new PropertyValueChangedEventArgs( _propertyOwnerObject!, _editProp, newValue ) );
+        }
       }
       _editRow = -1;
       _editProp = null;
@@ -875,7 +889,16 @@ namespace AssetStudio.PropertyGrid
         _editRow = -1;
         _editProp = null;
         Invalidate();
+        Focus();
       }
+    }
+
+
+
+    protected override void OnLostFocus( EventArgs e )
+    {
+      base.OnLostFocus( e );
+      Invalidate();
     }
 
 
@@ -894,11 +917,13 @@ namespace AssetStudio.PropertyGrid
       {
         EndEdit( true );
         e.Handled = true;
+        e.SuppressKeyPress = true;
       }
       else if ( e.KeyCode == Keys.Escape )
       {
         EndEdit( false );
         e.Handled = true;
+        e.SuppressKeyPress = true;
       }
     }
 
@@ -907,7 +932,9 @@ namespace AssetStudio.PropertyGrid
     protected override bool IsInputKey( Keys keyData )
     {
       if ( ( keyData == Keys.Up )
-      ||   ( keyData == Keys.Down ) )
+      ||   ( keyData == Keys.Down )
+      ||   ( keyData == Keys.Left )
+      ||   ( keyData == Keys.Right ) )
       {
         return true;
       }
@@ -923,33 +950,362 @@ namespace AssetStudio.PropertyGrid
       {
         return;
       }
-      if ( ( e.KeyCode == Keys.Up )
-      &&   ( _selectedIndex > 0 ) )
+      if ( e.KeyCode == Keys.Up )
       {
-        _selectedIndex--;
-        EnsureRowVisible( _selectedIndex );
-        Invalidate();
+        int newIndex = GetPreviousVisibleItemIndex( _selectedIndex, _selectedCategoryItem, out var newCategoryItem );
+        if ( ( newIndex != _selectedIndex )
+        ||   ( newCategoryItem != _selectedCategoryItem ) )
+        {
+          _selectedCategoryItem = newCategoryItem;
+          _selectedIndex = newIndex;
+          _selectedProperty = GetPropertyFromIndex( _selectedIndex );
+          if ( _selectedIndex != -1 )
+          {
+            EnsureRowVisible( _selectedIndex );
+          }
+          if ( _selectedCategoryItem != null )
+          {
+            EnsureCategoryHeaderVisible( _selectedCategoryItem );
+          }
+          Invalidate();
+        }
         e.Handled = true;
       }
-      else if ( ( e.KeyCode == Keys.Down )
-      &&        ( _selectedIndex < _properties.Count - 1 ) )
+      else if ( e.KeyCode == Keys.Down )
       {
-        _selectedIndex++;
-        EnsureRowVisible( _selectedIndex );
-        Invalidate();
+        int newIndex = GetNextVisibleItemIndex( _selectedIndex, _selectedCategoryItem, out var newCategoryItem );
+        if ( ( newIndex != _selectedIndex )
+        ||   ( newCategoryItem != _selectedCategoryItem ) )
+        {
+          _selectedCategoryItem = newCategoryItem;
+          _selectedIndex = newIndex;
+          _selectedProperty = GetPropertyFromIndex( _selectedIndex );
+          if ( _selectedIndex != -1 )
+          {
+            EnsureRowVisible( _selectedIndex );
+          }
+          if ( _selectedCategoryItem != null )
+          {
+            EnsureCategoryHeaderVisible( _selectedCategoryItem );
+          }
+          Invalidate();
+        }
         e.Handled = true;
+      }
+      else if ( e.KeyCode == Keys.Left )
+      {
+        if ( ( _selectedCategoryItem != null )
+        &&   ( _categoryExpanded[_selectedCategoryItem] ) )
+        {
+          _categoryExpanded[_selectedCategoryItem] = false;
+          Invalidate();
+        }
+      }
+      else if ( e.KeyCode == Keys.Right )
+      {
+        if ( ( _selectedCategoryItem != null )
+        &&   ( !_categoryExpanded[_selectedCategoryItem] ) )
+        {
+          _categoryExpanded[_selectedCategoryItem] = true;
+          Invalidate();
+        }
       }
       else if ( ( e.KeyCode == Keys.Enter )
       &&        ( _selectedIndex >= 0 ) )
       {
-        var prop = _properties[_selectedIndex];
-        //if ( !prop.IsReadOnly )
+        var prop = GetPropertyFromIndex( _selectedIndex );
+        if ( prop != null )
         {
           int y = GetRowY( _selectedIndex ) - _scrollOffset;
           StartEdit( _selectedIndex, prop, y );
         }
         e.Handled = true;
       }
+    }
+
+
+
+    private int GetPreviousVisibleItemIndex( int selectedIndex, string? categoryItem, out string? newCategoryItem )
+    {
+      newCategoryItem = null;
+      if ( _categoryOrder.Count == 0 )
+      {
+        return -1;
+      }
+
+      if ( categoryItem != null )
+      {
+        // we're on a category header
+        int categoryIndex   = _categoryOrder.IndexOf( categoryItem );
+        if ( categoryIndex > 0 )
+        {
+          --categoryIndex;
+          categoryItem = _categoryOrder[categoryIndex];
+          bool expanded = _categoryExpanded.TryGetValue( _categoryOrder[categoryIndex], out bool exp ) ? exp : true;
+          if ( ( expanded )
+          &&   ( _categories[_categoryOrder[categoryIndex]].Count > 0 ) )
+          {
+            // go to last item of this category
+            newCategoryItem = null;
+
+            return GetFirstIndexOfCategory( _categoryOrder[categoryIndex] ) + _categories[_categoryOrder[categoryIndex]].Count - 1;
+          }
+        }
+        newCategoryItem = categoryItem;
+        return -1;
+      }
+
+      if ( selectedIndex == -1 )
+      {
+        // last entry
+        var lastCategory = _categoryOrder.Last();
+        bool expanded = _categoryExpanded.TryGetValue( lastCategory, out bool exp ) ? exp : true;
+        if ( !expanded )
+        {
+          newCategoryItem = lastCategory;
+          return -1;
+        }
+        return _categories.Sum( c => c.Value.Count ) - 1;
+      }
+      var indexInCategory = GetIndexInCategory( selectedIndex );
+      var category        = GetCategoryFromIndex( selectedIndex );
+
+      if ( indexInCategory == 0 )
+      {
+        newCategoryItem = category;
+        return -1;
+      }
+      newCategoryItem = null;
+      return ( indexInCategory - 1 ) + GetFirstIndexOfCategory( category );
+
+      if ( category != null )
+      {
+        newCategoryItem = category;
+      }
+
+      /*
+      int row = 0;
+      int previousRow = selectedIndex;
+      string? previousCategory = null;
+      newCategoryItem = null;
+      int categoryIndex = 0;
+
+      foreach ( var category in _categoryOrder )
+      {
+        // Draw category header
+        bool expanded = _categoryExpanded.TryGetValue( category, out bool exp ) ? exp : true;
+        if ( ( categoryIndex + 1 < _categoryOrder.Count )
+        &&   ( expanded )
+        &&   ( _categoryOrder[categoryIndex + 1] == categoryItem ) )
+        {
+          if ( previousRow == -1 )
+          {
+            newCategoryItem = previousCategory;
+          }
+          return previousRow;
+        }
+        previousCategory = category;
+        previousRow = -1;
+
+        if ( expanded )
+        {
+          foreach ( var prop in _categories[category] )
+          {
+            if ( row == selectedIndex )
+            {
+              if ( previousRow == -1 )
+              {
+                newCategoryItem = previousCategory;
+              }
+              return previousRow;
+            }
+            previousRow = row;
+            row++;
+          }
+        }
+        else
+        {
+          // If collapsed, skip properties
+          row += _categories[category].Count;
+          previousCategory = category;
+        }
+        ++categoryIndex;
+      }
+      if ( selectedIndex == -1 )
+      {
+        return previousRow;
+      }*/
+      return selectedIndex;
+    }
+
+
+
+    private int GetFirstIndexOfCategory( string? category )
+    {
+      if ( category == null )
+      {
+        return -1;
+      }
+      int totalIndex = 0;
+      foreach ( var cat in _categoryOrder )
+      {
+        if ( cat == category )
+        {
+          return totalIndex;
+        }
+        bool expanded = _categoryExpanded.TryGetValue( category, out bool exp ) ? exp : true;
+        if ( expanded )
+        {
+          totalIndex += _categories[cat].Count;
+        }
+      }
+      return totalIndex;
+    }
+
+
+
+    private int GetIndexInCategory( int selectedIndex )
+    {
+      foreach ( var category in _categoryOrder )
+      {
+        if ( selectedIndex < _categories[category].Count )
+        {
+          return selectedIndex;
+        }
+        selectedIndex -= _categories[category].Count;
+      }
+      return -1;
+    }
+
+
+
+    private string? GetCategoryFromIndex( int selectedIndex )
+    {
+      foreach ( var category in _categoryOrder )
+      {
+        if ( selectedIndex < _categories[category].Count )
+        {
+          return category;
+        }
+        selectedIndex -= _categories[category].Count;
+      }
+      return null;
+    }
+
+
+
+    private int GetNextVisibleItemIndex( int selectedIndex, string? categoryItem, out string? newCategoryItem )
+    {
+      int row = 0;
+      bool returnNextItem = false;
+      newCategoryItem = null;
+
+      foreach ( var category in _categoryOrder )
+      {
+        // Draw category header
+        bool expanded = _categoryExpanded.TryGetValue( category, out bool exp ) ? exp : true;
+        if ( returnNextItem )
+        {
+          newCategoryItem = category;
+          return -1;
+        }
+        if ( ( categoryItem != null )
+        &&   ( categoryItem == category ) )
+        {
+          returnNextItem = true;
+        }
+
+        if ( expanded )
+        {
+          foreach ( var prop in _categories[category] )
+          {
+            if ( returnNextItem )
+            {
+              return row;
+            }
+            if ( row == selectedIndex )
+            {
+              returnNextItem = true;
+            }
+            row++;
+          }
+        }
+        else
+        {
+          // If collapsed, skip properties
+          row += _categories[category].Count;
+        }
+      }
+      return selectedIndex;
+    }
+
+
+
+    protected override void OnKeyPress( KeyPressEventArgs e )
+    {
+      base.OnKeyPress( e );
+      if ( _editBox.Visible )
+      {
+        return;
+      }
+      if ( e.KeyChar >= 32 )
+      {
+        var prop = GetPropertyFromIndex( _selectedIndex );
+        if ( ( prop != null )
+        &&   ( ( prop.Type == PropertyType.String )
+        ||      ( prop.Type == PropertyType.Integer )
+        ||      ( prop.Type == PropertyType.UnsignedInt )
+        ||      ( prop.Type == PropertyType.Long ) ) )
+        {
+          // can be edited directly
+          int y = GetRowY( _selectedIndex ) - _scrollOffset;
+          StartEdit( _selectedIndex, prop, y );
+          if ( ( prop.Editor == null )
+          &&   ( _editBox.Visible ) )
+          {
+            _editBox.Text = "" + e.KeyChar;
+            _editBox.SelectionStart = 1;
+          }
+          e.Handled = true;
+        }
+      }
+    }
+
+
+
+    private CustomPropertyDescriptor? GetPropertyFromIndex( int index )
+    {
+      if ( index < 0 )
+      {
+        return null;
+      }
+      int curY = -_scrollOffset;
+      int row = 0;
+      foreach ( var category in _categoryOrder )
+      {
+        curY += _categoryHeaderHeight;
+        bool expanded = _categoryExpanded.TryGetValue( category, out bool expd ) ? expd : true;
+        if ( expanded )
+        {
+          foreach ( var prop in _categories[category] )
+          {
+            if ( row == index )
+            {
+              return prop;
+            }
+            row++;
+          }
+        }
+        else
+        {
+          row += _categories[category].Count;
+          if ( row > index )
+          {
+            return null;
+          }
+        }
+      }
+      return null;
     }
 
 
@@ -1027,9 +1383,49 @@ namespace AssetStudio.PropertyGrid
 
 
 
+    private int GetCategoryHeaderY( string categoryName )
+    {
+      int y = 0;
+      foreach ( var category in _categoryOrder )
+      {
+        if ( category == categoryName )
+        {
+          return y;
+        }
+        y += _categoryHeaderHeight;
+        bool expanded = _categoryExpanded.TryGetValue(category, out bool expd ) ? expd : true;
+        if ( expanded )
+        {
+          y += _categories[category].Count * _rowHeight;
+        }
+      }
+      return y;
+    }
+
+
+
+    private void EnsureCategoryHeaderVisible( string categoryName )
+    {
+      int y = GetCategoryHeaderY( categoryName );
+      int viewTop = _scrollOffset;
+      int viewBottom = _scrollOffset + ClientSize.Height - 1;
+      if ( y < viewTop )
+      {
+        _vScroll.Value = Math.Max( 0, y );
+        _scrollOffset = _vScroll.Value;
+      }
+      else if ( y + _rowHeight > viewBottom )
+      {
+        _vScroll.Value = Math.Min( _vScroll.Maximum - _vScroll.LargeChange + 1, y + _rowHeight - ClientSize.Height );
+        _scrollOffset = _vScroll.Value;
+      }
+    }
+
+
+
     private void EnsureRowVisible( int rowIndex )
     {
-      int y = GetRowY(rowIndex);
+      int y = GetRowY( rowIndex );
       int viewTop = _scrollOffset;
       int viewBottom = _scrollOffset + ClientSize.Height - 1;
       if ( y < viewTop )
@@ -1071,12 +1467,13 @@ namespace AssetStudio.PropertyGrid
           int startRow = row;
           int endRow = startRow + props.Count - 1;
           if ( ( _editRow >= startRow )
-          && ( _editRow <= endRow ) )
+          &&   ( _editRow <= endRow ) )
           {
             EndEdit( false );
           }
         }
         _categoryExpanded[categoryName] = false;
+        CategoryToggled?.Invoke( this, new CategoryToggledEventArgs( categoryName, true ) );
         UpdateContentHeightAndScrollbar();
         Invalidate();
       }
@@ -1089,6 +1486,7 @@ namespace AssetStudio.PropertyGrid
       if ( _categoryExpanded.ContainsKey( categoryName ) )
       {
         _categoryExpanded[categoryName] = true;
+        CategoryToggled?.Invoke( this, new CategoryToggledEventArgs( categoryName, false ) );
         UpdateContentHeightAndScrollbar();
         Invalidate();
       }

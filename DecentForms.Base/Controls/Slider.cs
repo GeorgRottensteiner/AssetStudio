@@ -1,4 +1,4 @@
-﻿using GR.Strings;
+using GR.Strings;
 using System.ComponentModel;
 
 namespace DecentForms
@@ -19,46 +19,7 @@ namespace DecentForms
     protected int       _MouseWheelFactor = 3;
 
     protected int       _Value = 0;
-    protected int       _Minimum = 0;
-    protected int       _Maximum = 100;
-
-
-
-    public int Minimum
-    {
-      get
-      {
-        return _Minimum;
-      }
-      set
-      {
-        if ( value < Maximum )
-        {
-          _Minimum = value;
-          Value = _Value;
-          Invalidate();
-        }
-      }
-    }
-
-
-
-    public int Maximum 
-    {
-      get
-      {
-        return _Maximum;
-      }
-      set
-      {
-        if ( value >= Minimum )
-        {
-          _Maximum = value;
-          Value = _Value;
-          Invalidate();
-        }
-      }
-    }
+    protected int       _SliderSize = 0;
 
 
 
@@ -71,17 +32,40 @@ namespace DecentForms
       set
       {
         int     newValue = value;
-        if ( newValue < Minimum )
+        if ( newValue < 0 )
         {
-          newValue = Minimum;
+          newValue = 0;
         }
-        if ( newValue > Maximum )
+        if ( newValue > Range )
         {
-          newValue = Maximum;
+          newValue = Range;
         }
         if ( newValue != _Value )
         {
           _Value = newValue;
+          Invalidate();
+        }
+      }
+    }
+
+
+
+    public int SliderSize
+    {
+      get
+      {
+        return _SliderSize;
+      }
+      set
+      {
+        int     newValue = value;
+        if ( newValue < 20 )
+        {
+          newValue = 20;
+        }
+        if ( newValue != _SliderSize )
+        {
+          _SliderSize = newValue;
           Invalidate();
         }
       }
@@ -145,20 +129,20 @@ namespace DecentForms
       switch ( Event.Type )
       {
         case ControlEvent.EventType.MOUSE_WHEEL:
-          if ( Value - Event.MouseWheelDelta * _MouseWheelFactor < Minimum )
+          if ( Value - Event.MouseWheelDelta * _MouseWheelFactor < 0 )
           {
-            if ( Value > Minimum )
+            if ( Value > 0 )
             {
-              Value = Minimum;
+              Value = 0;
               Invalidate();
               Scroll?.Invoke( this );
             }
           }
-          else if ( Value - Event.MouseWheelDelta * _MouseWheelFactor > Maximum )
+          else if ( Value - Event.MouseWheelDelta * _MouseWheelFactor > Range )
           {
-            if ( Value < Maximum )
+            if ( Value < Range )
             {
-              Value = Maximum;
+              Value = Range;
               Invalidate();
               Scroll?.Invoke( this );
             }
@@ -203,7 +187,7 @@ namespace DecentForms
             }
             else if ( Event.Key == Keys.End )
             {
-              ScrollTo( Maximum );
+              ScrollTo( Range );
             }
           }
           break;
@@ -243,11 +227,20 @@ namespace DecentForms
 
     public void ScrollBy( int Delta )
     {
-      if ( Value + Delta > Maximum )
+      if ( Value + Delta > Range )
       {
-        if ( Value != Maximum )
+        if ( Value != Range )
         {
-          Value = Maximum;
+          Value = Range;
+          Invalidate();
+          Scroll?.Invoke( this );
+        }
+      }
+      else if ( Value + Delta < 0 )
+      {
+        if ( Value != 0 )
+        {
+          Value = 0;
           Invalidate();
           Scroll?.Invoke( this );
         }
@@ -268,15 +261,35 @@ namespace DecentForms
       {
         TargetValue = 0;
       }
-      if ( TargetValue > Maximum )
+      if ( TargetValue > Range )
       {
-        TargetValue = Maximum;
+        TargetValue = Range;
       }
       if ( TargetValue != Value )
       {
         Value = TargetValue;
         Invalidate();
         Scroll?.Invoke( this );
+      }
+    }
+
+
+
+    public bool MouseOverSlider
+    {
+      get
+      {
+        return _MouseOverSlider;
+      }
+    }
+
+
+
+    public bool SliderPushed
+    {
+      get
+      {
+        return _SliderPushed;
       }
     }
 
@@ -304,9 +317,27 @@ namespace DecentForms
 
 
 
-    protected virtual GR.Math.Rectangle GetSliderRect()
+    public virtual GR.Math.Rectangle GetSliderRect()
     {
-      return new GR.Math.Rectangle();
+      if ( Horizontal )
+      {
+        int     sliderWidth = (int)( (double)Width * 0.1 );
+        if ( sliderWidth < 10 )
+        {
+          sliderWidth = 10;
+        }
+        sliderWidth = _SliderSize;
+        int     sliderPos = (int)( (double)( Width - sliderWidth ) * (double)Value / (double)Range );
+        return new GR.Math.Rectangle( sliderPos, 0, sliderWidth, Height );
+      }
+      int     sliderHeight = (int)( (double)Height * 0.1 );
+      if ( sliderHeight < 10 )
+      {
+        sliderHeight = 10;
+      }
+      sliderHeight = _SliderSize;
+      int     sliderPos2 = (int)( (double)( Height - sliderHeight ) * (double)Value / (double)Range );
+      return new GR.Math.Rectangle( 0, sliderPos2, Width, sliderHeight );
     }
 
 
@@ -317,8 +348,7 @@ namespace DecentForms
       {
         return;
       }
-      var sliderRect = GetSliderRect();
-      Renderer.RenderSlider( sliderRect.Left, sliderRect.Top, sliderRect.Width, sliderRect.Height, _MouseOverSlider, _SliderPushed );
+      Renderer.RenderSlider();
     }
 
 
@@ -328,6 +358,10 @@ namespace DecentForms
       if ( Range != 100 )
       {
         xmlComponent.AddAttribute( "FullLength", Range.ToString() );
+      }
+      if ( SliderSize != 20 )
+      {
+        xmlComponent.AddAttribute( "SliderLength", SliderSize.ToString() );
       }
       base.PropertiesToXML( xmlComponent );
     }
@@ -343,6 +377,10 @@ namespace DecentForms
       if ( elementAsset.HasAttribute( "FullLength" ) )
       {
         Range = GR.Convert.ToI32( elementAsset.Attribute( "FullLength" ) );
+      }
+      if ( elementAsset.HasAttribute( "SliderLength" ) )
+      {
+        SliderSize = GR.Convert.ToI32( elementAsset.Attribute( "SliderLength" ) );
       }
       return true;
     }

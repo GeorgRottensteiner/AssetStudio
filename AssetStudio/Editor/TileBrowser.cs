@@ -25,7 +25,7 @@ namespace AssetStudio.Editor
 
       TopLevel = false;
 
-      listTiles.PixelFormat = System.Drawing.Imaging.PixelFormat.Format24bppRgb;
+      listTiles.PixelFormat = GR.Drawing.PixelFormat.Format24bppRgb;
       listTiles.ItemWidth = 32;
       listTiles.ItemHeight = 32;
       //listTiles.ClientSize = new System.Drawing.Size( 4 * 32 * 2 + System.Windows.Forms.SystemInformation.VerticalScrollBarWidth, 6 * 32 * 2 );
@@ -70,7 +70,7 @@ namespace AssetStudio.Editor
       listTiles.ItemWidth = 199;
       listTiles.Location = new System.Drawing.Point( 321, 6 );
       listTiles.Name = "listTiles";
-      listTiles.PixelFormat = System.Drawing.Imaging.PixelFormat.DontCare;
+      listTiles.PixelFormat = GR.Drawing.PixelFormat.DontCare;
       listTiles.SelectedIndex = -1;
       listTiles.Size = new System.Drawing.Size( 159, 560 );
       listTiles.TabIndex = 0;

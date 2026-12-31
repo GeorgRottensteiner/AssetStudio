@@ -1,4 +1,5 @@
 ﻿using GR.Strings;
+using Microsoft.VisualBasic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
@@ -1493,6 +1494,12 @@ namespace DecentForms
       Name = elementAsset.Attribute( "Name" );
       UserData = GR.Convert.ToI64( elementAsset.Attribute( "UserData" ) );
       UserText = elementAsset.Attribute( "UserText" );
+
+      Text = elementAsset.Attribute( "Caption" );
+      DefaultEventScript = elementAsset.Attribute( "DefaultEventScript" );
+      FontName = elementAsset.Attribute( "Font" );
+      CustomClass = elementAsset.Attribute( "CustomClass" );
+
       /*
       if ( elementAsset.HasAttribute( "Visible" ) )
       {
@@ -1725,6 +1732,46 @@ namespace DecentForms
       {
         FontName = elementAsset.Attribute( "Font" );
       }
+
+      // overridden colors
+      ParseColorFromAttribute( DecentForms.ColorIndex.ACTIVEBORDER, "Color.ACTIVEBORDER", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.ACTIVECAPTION, "Color.ACTIVECAPTION", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.APPWORKSPACE, "Color.APPWORKSPACE", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.BACKGROUND, "Color.BACKGROUND", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.BTNFACE, "Color.BTNFACE", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.BTNHIGHLIGHT, "Color.BTNHIGHLIGHT", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.BTNSHADOW, "Color.BTNSHADOW", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.BTNTEXT, "Color.BTNTEXT", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.CAPTIONTEXT, "Color.CAPTIONTEXT", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.CURSOR, "Color.CURSOR", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.FOCUS_RECT, "Color.FOCUS_RECT", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.GRADIENTACTIVECAPTION, "Color.GRADIENTACTIVECAPTION", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.GRADIENTINACTIVECAPTION, "Color.GRADIENTINACTIVECAPTION", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.GRAYTEXT, "Color.GRAYTEXT", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.HIGHLIGHT, "Color.HIGHLIGHT", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.HIGHLIGHTTEXT, "Color.HIGHLIGHTTEXT", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.HOTLIGHT, "Color.HOTLIGHT", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.HOTLIGHTTEXT, "Color.HOTLIGHTTEXT", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.HOTTIP_BACKGROUND, "Color.COL_HOTTIP_BACKGROUND", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.HOTTIP_TEXT, "Color.HOTTIP_TEXT", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.INACTIVEBORDER, "Color.INACTIVEBORDER", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.INACTIVECAPTION, "Color.INACTIVECAPTION", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.INACTIVECAPTIONTEXT, "Color.INACTIVECAPTIONTEXT", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.INFOBK, "Color.INFOBK", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.INFOTEXT, "Color.INFOTEXT", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.MENU, "Color.MENU", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.MENUBAR, "Color.MENUBAR", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.MENUHILIGHT, "Color.MENUHILIGHT", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.MENUTEXT, "Color.MENUTEXT", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.NC_AREA, "Color.NC_AREA", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.SCROLLBAR, "Color.SCROLLBAR", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.THIN_BORDER, "Color.THIN_BORDER", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.THREEDDKSHADOW, "Color.THREEDDKSHADOW", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.THREEDDLIGHT, "Color.THREEDDLIGHT", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.WINDOW, "Color.WINDOW", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.WINDOWFRAME, "Color.WINDOWFRAME", elementAsset );
+      ParseColorFromAttribute( DecentForms.ColorIndex.WINDOWTEXT, "Color.WINDOWTEXT", elementAsset );
+
       return true;
     }
 
@@ -1759,9 +1806,309 @@ namespace DecentForms
 
     public virtual void PropertiesToXML( XMLElement xmlComponent )
     {
+      xmlComponent.AddOptionalAttribute( "Caption", Text );
+      xmlComponent.AddOptionalAttribute( "DefaultEventScript", DefaultEventScript );
+      xmlComponent.AddOptionalAttribute( "Name", Name );
+      xmlComponent.AddOptionalAttribute( "CustomClass", CustomClass );
+      xmlComponent.AddAttribute( "X", X.ToString() );
+      xmlComponent.AddAttribute( "Y", Y.ToString() );
+      xmlComponent.AddAttribute( "W", Width.ToString() );
+      xmlComponent.AddAttribute( "H", Height.ToString() );
+      //if ( Component.Edge != 0 )
+      {
+        xmlComponent.AddAttribute( "Edge", ( (uint)VisualFlags ).ToString() );
+      }
+      if ( Flags != 0 )
+      {
+        xmlComponent.AddAttribute( "Flags", ( (uint)Flags ).ToString() );
+      }
+      if ( TextAlignment != 0 )
+      {
+        xmlComponent.AddAttribute( "TextAlignment", ( (uint)TextAlignment ).ToString() );
+      }
+      if ( ( FontName.Length != 0 )
+      && ( FontName != Constants.ASSET_DEFAULT ) )
+      {
+        xmlComponent.AddAttribute( "Font", FontName );
+      }
+      if ( !Visible )
+      {
+        xmlComponent.AddAttribute( "Visible", Visible.ToString() );
+      }
+      if ( !Enabled )
+      {
+        xmlComponent.AddAttribute( "Enabled", Enabled.ToString() );
+      }
+      if ( Style != 0 )
+      {
+        xmlComponent.AddAttribute( "Style", ( (uint)Style ).ToString() );
+      }
+      if ( Dock != 0 )
+      {
+        xmlComponent.AddAttribute( "Dock", ( (uint)Dock ).ToString() );
+      }
+      if ( Anchor != 0 )
+      {
+        xmlComponent.AddAttribute( "Anchor", ( (uint)Anchor ).ToString() );
+      }
+      if ( HotTipID != -1 )
+      {
+        xmlComponent.AddAttribute( "HottipID", HotTipID.ToString() );
+      }
+      if ( !string.IsNullOrEmpty( HotTipText ) )
+      {
+        xmlComponent.AddAttribute( "HotTipText", HotTipText );
+      }
+      xmlComponent.AddAttribute( "ID", ID.ToString() );
+      if ( UserData != 0 )
+      {
+        xmlComponent.AddAttribute( "UserData", UserData.ToString() );
+      }
+      if ( !string.IsNullOrEmpty( UserText ) )
+      {
+        xmlComponent.AddAttribute( "UserText", UserText );
+      }
+
+      if ( IsTextureSectionNameSet( DecentForms.SectionType.EDGE_TOP_LEFT ) )
+      {
+        xmlComponent.AddAttribute( "EdgeTopLeft", TextureSectionNames[(int)DecentForms.SectionType.EDGE_TOP_LEFT] );
+      }
+      if ( IsTextureSectionNameSet( DecentForms.SectionType.EDGE_TOP ) )
+      {
+        xmlComponent.AddAttribute( "EdgeTop", TextureSectionNames[(int)DecentForms.SectionType.EDGE_TOP] );
+      }
+      if ( IsTextureSectionNameSet( DecentForms.SectionType.EDGE_TOP_RIGHT ) )
+      {
+        xmlComponent.AddAttribute( "EdgeTopRight", TextureSectionNames[(int)DecentForms.SectionType.EDGE_TOP_RIGHT] );
+      }
+      if ( IsTextureSectionNameSet( DecentForms.SectionType.EDGE_LEFT ) )
+      {
+        xmlComponent.AddAttribute( "EdgeLeft", TextureSectionNames[(int)DecentForms.SectionType.EDGE_LEFT] );
+      }
+      if ( IsTextureSectionNameSet( DecentForms.SectionType.EDGE_RIGHT ) )
+      {
+        xmlComponent.AddAttribute( "EdgeRight", TextureSectionNames[(int)DecentForms.SectionType.EDGE_RIGHT] );
+      }
+      if ( IsTextureSectionNameSet( DecentForms.SectionType.EDGE_BOTTOM_LEFT ) )
+      {
+        xmlComponent.AddAttribute( "EdgeBottomLeft", TextureSectionNames[(int)DecentForms.SectionType.EDGE_BOTTOM_LEFT] );
+      }
+      if ( IsTextureSectionNameSet( DecentForms.SectionType.EDGE_BOTTOM ) )
+      {
+        xmlComponent.AddAttribute( "EdgeBottom", TextureSectionNames[(int)DecentForms.SectionType.EDGE_BOTTOM] );
+      }
+      if ( IsTextureSectionNameSet( DecentForms.SectionType.EDGE_BOTTOM_RIGHT ) )
+      {
+        xmlComponent.AddAttribute( "EdgeBottomRight", TextureSectionNames[(int)DecentForms.SectionType.EDGE_BOTTOM_RIGHT] );
+      }
+
+      if ( IsTextureSectionNameSet( DecentForms.SectionType.SUNKEN_EDGE_TOP_LEFT ) )
+      {
+        xmlComponent.AddAttribute( "SunkenEdgeTopLeft", TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_TOP_LEFT] );
+      }
+      if ( IsTextureSectionNameSet( DecentForms.SectionType.SUNKEN_EDGE_TOP ) )
+      {
+        xmlComponent.AddAttribute( "SunkenEdgeTop", TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_TOP] );
+      }
+      if ( IsTextureSectionNameSet( DecentForms.SectionType.SUNKEN_EDGE_TOP_RIGHT ) )
+      {
+        xmlComponent.AddAttribute( "SunkenEdgeTopRight", TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_TOP_RIGHT] );
+      }
+      if ( IsTextureSectionNameSet( DecentForms.SectionType.SUNKEN_EDGE_LEFT ) )
+      {
+        xmlComponent.AddAttribute( "SunkenEdgeLeft", TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_LEFT] );
+      }
+      if ( IsTextureSectionNameSet( DecentForms.SectionType.SUNKEN_EDGE_RIGHT ) )
+      {
+        xmlComponent.AddAttribute( "SunkenEdgeRight", TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_RIGHT] );
+      }
+      if ( IsTextureSectionNameSet( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_LEFT ) )
+      {
+        xmlComponent.AddAttribute( "SunkenEdgeBottomLeft", TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_LEFT] );
+      }
+      if ( IsTextureSectionNameSet( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM ) )
+      {
+        xmlComponent.AddAttribute( "SunkenEdgeBottom", TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_BOTTOM] );
+      }
+      if ( IsTextureSectionNameSet( DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT ) )
+      {
+        xmlComponent.AddAttribute( "SunkenEdgeBottomRight", TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT] );
+      }
+
+      if ( IsTextureSectionNameSet( DecentForms.SectionType.BACKGROUND ) )
+      {
+        xmlComponent.AddAttribute( "Background", TextureSectionNames[(int)DecentForms.SectionType.BACKGROUND] );
+      }
+      if ( DirectCustomSection( DecentForms.CustomTextureSections.BUTTON ) != null )
+      {
+        xmlComponent.AddOptionalAttribute( "CustomSection.Button", CustomTextureSectionName( DecentForms.CustomTextureSections.BUTTON ) );
+      }
+      if ( DirectCustomSection( DecentForms.CustomTextureSections.BUTTON_MOUSEOVER ) != null )
+      {
+        xmlComponent.AddOptionalAttribute( "CustomSection.ButtonMouseOver", CustomTextureSectionName( DecentForms.CustomTextureSections.BUTTON_MOUSEOVER ) );
+      }
+      if ( DirectCustomSection( DecentForms.CustomTextureSections.BUTTON_PUSHED ) != null )
+      {
+        xmlComponent.AddOptionalAttribute( "CustomSection.ButtonPushed", CustomTextureSectionName( DecentForms.CustomTextureSections.BUTTON_PUSHED ) );
+      }
+      if ( DirectCustomSection( DecentForms.CustomTextureSections.BUTTON_DISABLED ) != null )
+      {
+        xmlComponent.AddOptionalAttribute( "CustomSection.ButtonDisabled", CustomTextureSectionName( DecentForms.CustomTextureSections.BUTTON_DISABLED ) );
+      }
+      if ( DirectCustomSection( DecentForms.CustomTextureSections.TOGGLE_MINUS ) != null )
+      {
+        xmlComponent.AddOptionalAttribute( "CustomSection.ToggleMinus", CustomTextureSectionName( DecentForms.CustomTextureSections.TOGGLE_MINUS ) );
+      }
+      if ( DirectCustomSection( DecentForms.CustomTextureSections.TOGGLE_PLUS ) != null )
+      {
+        xmlComponent.AddOptionalAttribute( "CustomSection.TogglePlus", CustomTextureSectionName( DecentForms.CustomTextureSections.TOGGLE_PLUS ) );
+      }
+      if ( DirectCustomSection( DecentForms.CustomTextureSections.ARROW_UP ) != null )
+      {
+        xmlComponent.AddOptionalAttribute( "CustomSection.ArrowUp", CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_UP ) );
+      }
+      if ( DirectCustomSection( DecentForms.CustomTextureSections.ARROW_UP_MOUSEOVER ) != null )
+      {
+        xmlComponent.AddOptionalAttribute( "CustomSection.ArrowUpMouseOver", CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_UP_MOUSEOVER ) );
+      }
+      if ( DirectCustomSection( DecentForms.CustomTextureSections.ARROW_UP_PUSHED ) != null )
+      {
+        xmlComponent.AddOptionalAttribute( "CustomSection.ArrowUpPushed", CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_UP_PUSHED ) );
+      }
+      if ( DirectCustomSection( DecentForms.CustomTextureSections.ARROW_UP_DISABLED ) != null )
+      {
+        xmlComponent.AddOptionalAttribute( "CustomSection.ArrowUpDisabled", CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_UP_DISABLED ) );
+      }
+      if ( DirectCustomSection( DecentForms.CustomTextureSections.ARROW_DOWN ) != null )
+      {
+        xmlComponent.AddOptionalAttribute( "CustomSection.ArrowDown", CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_DOWN ) );
+      }
+      if ( DirectCustomSection( DecentForms.CustomTextureSections.ARROW_DOWN_MOUSEOVER ) != null )
+      {
+        xmlComponent.AddOptionalAttribute( "CustomSection.ArrowDownMouseOver", CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_DOWN_MOUSEOVER ) );
+      }
+      if ( DirectCustomSection( DecentForms.CustomTextureSections.ARROW_DOWN_PUSHED ) != null )
+      {
+        xmlComponent.AddOptionalAttribute( "CustomSection.ArrowDownPushed", CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_DOWN_PUSHED ) );
+      }
+      if ( DirectCustomSection( DecentForms.CustomTextureSections.ARROW_DOWN_DISABLED ) != null )
+      {
+        xmlComponent.AddOptionalAttribute( "CustomSection.ArrowDownDisabled", CustomTextureSectionName( DecentForms.CustomTextureSections.ARROW_DOWN_DISABLED ) );
+      }
+
+      if ( DirectCustomSection( DecentForms.CustomTextureSections.CHECKBOX_CHECK ) != null )
+      {
+        xmlComponent.AddOptionalAttribute( "CustomSection.CheckboxCheck", CustomTextureSectionName( DecentForms.CustomTextureSections.CHECKBOX_CHECK ) );
+      }
+      if ( DirectCustomSection( DecentForms.CustomTextureSections.CHECKBOX_CHECKED ) != null )
+      {
+        xmlComponent.AddOptionalAttribute( "CustomSection.CheckboxChecked", CustomTextureSectionName( DecentForms.CustomTextureSections.CHECKBOX_CHECKED ) );
+      }
+      if ( DirectCustomSection( DecentForms.CustomTextureSections.CHECKBOX_UNCHECKED ) != null )
+      {
+        xmlComponent.AddOptionalAttribute( "CustomSection.CheckboxUnchecked", CustomTextureSectionName( DecentForms.CustomTextureSections.CHECKBOX_UNCHECKED ) );
+      }
+
+      if ( DirectCustomSection( DecentForms.CustomTextureSections.RADIOBUTTON_CHECKED ) != null )
+      {
+        xmlComponent.AddOptionalAttribute( "CustomSection.RadioChecked", CustomTextureSectionName( DecentForms.CustomTextureSections.RADIOBUTTON_CHECKED ) );
+      }
+      if ( DirectCustomSection( DecentForms.CustomTextureSections.RADIOBUTTON_UNCHECKED ) != null )
+      {
+        xmlComponent.AddOptionalAttribute( "CustomSection.RadioUnchecked", CustomTextureSectionName( DecentForms.CustomTextureSections.RADIOBUTTON_UNCHECKED ) );
+      }
+
+      if ( DirectCustomSection( DecentForms.CustomTextureSections.SLIDER ) != null )
+      {
+        xmlComponent.AddOptionalAttribute( "CustomSection.Slider", CustomTextureSectionName( DecentForms.CustomTextureSections.SLIDER ) );
+      }
+
+      // overridden colors
+      SaveColorToAttribute( DecentForms.ColorIndex.ACTIVEBORDER, "Color.ACTIVEBORDER", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.ACTIVECAPTION, "Color.ACTIVECAPTION", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.APPWORKSPACE, "Color.APPWORKSPACE", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.BACKGROUND, "Color.BACKGROUND", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.BTNFACE, "Color.BTNFACE", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.BTNHIGHLIGHT, "Color.BTNHIGHLIGHT", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.BTNSHADOW, "Color.BTNSHADOW", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.BTNTEXT, "Color.BTNTEXT", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.CAPTIONTEXT, "Color.CAPTIONTEXT", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.CURSOR, "Color.CURSOR", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.FOCUS_RECT, "Color.FOCUS_RECT", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.GRADIENTACTIVECAPTION, "Color.GRADIENTACTIVECAPTION", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.GRADIENTINACTIVECAPTION, "Color.GRADIENTINACTIVECAPTION", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.GRAYTEXT, "Color.GRAYTEXT", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.HIGHLIGHT, "Color.HIGHLIGHT", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.HIGHLIGHTTEXT, "Color.HIGHLIGHTTEXT", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.HOTLIGHT, "Color.HOTLIGHT", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.HOTLIGHTTEXT, "Color.HOTLIGHTTEXT", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.HOTTIP_BACKGROUND, "Color.HOTTIP_BACKGROUND", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.HOTTIP_TEXT, "Color.HOTTIP_TEXT", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.INACTIVEBORDER, "Color.INACTIVEBORDER", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.INACTIVECAPTION, "Color.INACTIVECAPTION", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.INACTIVECAPTIONTEXT, "Color.COL_INACTIVECAPTIONTEXT", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.INFOBK, "Color.INFOBK", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.INFOTEXT, "Color.INFOTEXT", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.MENU, "Color.MENU", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.MENUBAR, "Color.MENUBAR", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.MENUHILIGHT, "Color.MENUHILIGHT", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.MENUTEXT, "Color.MENUTEXT", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.NC_AREA, "Color.NC_AREA", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.SCROLLBAR, "Color.SCROLLBAR", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.THIN_BORDER, "Color.THIN_BORDER", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.THREEDDKSHADOW, "Color.THREEDDKSHADOW", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.THREEDDLIGHT, "Color.THREEDDLIGHT", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.WINDOW, "Color.WINDOW", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.WINDOWFRAME, "Color.WINDOWFRAME", xmlComponent );
+      SaveColorToAttribute( DecentForms.ColorIndex.WINDOWTEXT, "Color.WINDOWTEXT", xmlComponent );
     }
 
 
 
+    private bool IsTextureSectionNameSet( SectionType SectionType )
+    {
+      if ( ( TextureSectionNames[(int)SectionType] != null )
+      &&   ( TextureSectionNames[(int)SectionType] != Constants.ASSET_DEFAULT ) )
+      {
+        return true;
+      }
+      return false;
+    }
+
+
+
+    private void SaveColorToAttribute( DecentForms.ColorIndex ColorIndex, string Attribute, GR.Strings.XMLElement xmlComponent )
+    {
+      if ( IsColorCustom( ColorIndex ) )
+      {
+        xmlComponent.AddAttribute( Attribute, Color( ColorIndex ).ToString( "X" ) );
+      }
+    }
+
+
+
+    private void ParseColorFromAttribute( DecentForms.ColorIndex ColorIndex, string AttributeName, GR.Strings.XMLElement elementAsset )
+    {
+      if ( elementAsset.HasAttribute( AttributeName ) )
+      {
+        SetColor( ColorIndex, GR.Convert.ToU32( elementAsset.Attribute( AttributeName ), 16 ) );
+        SetColorCustom( ColorIndex, true );
+      }
+    }
+
+
+
+
   }
+
+
+
+  public static class Constants
+  {
+    public const string ASSET_NONE = "[None]";
+    public const string ASSET_DEFAULT = "[Default]";
+  }
+
+
+
 }

@@ -12,6 +12,10 @@ namespace AssetStudio.PropertyGrid
 {
   public class PropertyEditorBase : IPropertyEditor
   {
+    public bool Cancelled { get; set; } = false;
+
+
+
     public virtual bool CustomPaintAvailable 
     {
       get
@@ -53,7 +57,7 @@ namespace AssetStudio.PropertyGrid
 
     protected void OnEditorClosed( object newValue )
     {
-      EditorClosed?.Invoke( newValue );
+      EditorClosed?.Invoke( newValue, Cancelled );
     }
 
 

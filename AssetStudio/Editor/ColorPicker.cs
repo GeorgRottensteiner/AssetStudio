@@ -159,7 +159,7 @@ namespace AssetStudio.Editor
         Controls.Add( btn );
       }
 
-      pictureColorWheel.DisplayPage.Create( 256, 256, System.Drawing.Imaging.PixelFormat.Format24bppRgb );
+      pictureColorWheel.DisplayPage.Create( 256, 256, GR.Drawing.PixelFormat.Format24bppRgb );
       pictureColorWheel.DisplayPage.Box( 0, 0, 256, 256, (uint)System.Drawing.SystemColors.ButtonFace.ToArgb() );
 
       _ChosenWorkColor  = StartColor;

@@ -22,12 +22,11 @@ namespace AssetStudio.Editor
 
     public ModalForm()
     {
-      SetTopLevel( true );
+      //SetTopLevel( false );
     }
-
-
-
   }
+
+
 
   public class UIUseModalFormEditor : PropertyEditorBase
   {

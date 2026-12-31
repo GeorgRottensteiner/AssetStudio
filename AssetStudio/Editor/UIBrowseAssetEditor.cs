@@ -38,8 +38,11 @@ namespace AssetStudio.Editor
         {
           result = browseAsset.m_Asset.Name;
         }
+        OnEditorClosed( result );
         return result;
       }
+      Cancelled = true;
+      OnEditorClosed( null );
       return args.Value;
     }
 

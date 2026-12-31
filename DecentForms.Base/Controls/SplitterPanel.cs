@@ -19,7 +19,7 @@ namespace DecentForms
 
     public SplitterPanel( GUIManager manager ) : base( manager )
     {
-      VisualFlags = DecentForms.VisualFlagType.RAISED_BORDER;
+      VisualFlags = DecentForms.VisualFlagType.SUNKEN_BORDER;
       Flags = ComponentFlagType.TAB_STOP;
 
       Panel1 = new SplitterPanelPane( manager );
@@ -209,20 +209,20 @@ namespace DecentForms
 
     protected override void OnPaintNonClient( ControlRenderer Renderer )
     {
+      /*
       var splitterRect = GetSplitterRect();
       Renderer.DrawEdgePart( VisualFlagType.FLAT_BORDER, SectionType.EDGE_LEFT, splitterRect );
       Renderer.DrawEdgePart( VisualFlagType.FLAT_BORDER, SectionType.EDGE_RIGHT, splitterRect );
+      */
     }
 
 
 
     protected override void OnPaint( ControlRenderer Renderer )
     {
-      /*
       var splitterRect = GetSplitterRect();
       Renderer.DrawEdgePart( VisualFlagType.FLAT_BORDER, SectionType.EDGE_LEFT, splitterRect );
       Renderer.DrawEdgePart( VisualFlagType.FLAT_BORDER, SectionType.EDGE_RIGHT, splitterRect );
-      */
     }
 
 

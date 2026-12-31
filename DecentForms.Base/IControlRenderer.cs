@@ -1,4 +1,4 @@
-﻿namespace DecentForms
+namespace DecentForms
 {
   public interface IControlRenderer
   {
@@ -17,7 +17,7 @@
     void RenderCheckBox( string Text, ContentAlignment Alignment, bool MouseOver, bool Pushed, bool Checked );
     void RenderRadioButton( string Text, ContentAlignment Alignment, bool MouseOver, bool Pushed, bool Checked );
 
-    void RenderSlider( int X, int Y, int Width, int Height, bool MouseOver, bool Pushed );
+    void RenderScrollbarSlider( int X, int Y, int Width, int Height, bool MouseOver, bool Pushed );
 
     void RenderFullControl( Control control );
 

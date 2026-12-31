@@ -7,10 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="P:\Common#\Imaging\ImageFormat.cs" Link="Common\ImageFormat.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\CommonSharp\CommonSharp.csproj" />
   </ItemGroup>
 
@@ -25,6 +21,12 @@
 
   <ItemGroup>
     <Folder Include="Common\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="CommonSharpLib">
+      <HintPath>..\ExternalLibs\CommonSharpLib.dll</HintPath>
+    </Reference>
   </ItemGroup>
 
 </Project>

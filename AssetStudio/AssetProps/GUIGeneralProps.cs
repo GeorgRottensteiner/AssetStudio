@@ -117,7 +117,8 @@ namespace AssetStudio.AssetProps
       var component = (Assets.GUIElement)Asset;
 
       customPropertyGrid.AddProperty( "Font", 
-                                      m_Project.GUIManager.DefaultFontName, "General", 
+                                      string.IsNullOrEmpty( m_Project.GUIManager.DefaultFontName ) ? Constants.ASSET_NONE : m_Project.GUIManager.DefaultFontName,
+                                      "General", 
                                       "Default Font to be used for the control", 
                                       PropertyGrid.PropertyType.Custom, new Editor.UIBrowseFontEditor() );
 
@@ -367,7 +368,7 @@ namespace AssetStudio.AssetProps
       {
         m_Project.GUIManager.DefaultFontName = (string)newValue;
         if ( ( m_Project.GUIManager.DefaultFontName == null )
-        ||   ( m_Project.GUIManager.DefaultFontName == Constants.ASSET_DEFAULT ) )
+        ||   ( m_Project.GUIManager.DefaultFontName == Constants.ASSET_NONE ) )
         {
           m_Project.GUIManager.DefaultFont = null;
         }

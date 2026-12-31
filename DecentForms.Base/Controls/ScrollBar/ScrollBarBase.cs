@@ -1,4 +1,4 @@
-﻿using GR.Strings;
+using GR.Strings;
 using System.ComponentModel;
 
 namespace DecentForms
@@ -311,7 +311,7 @@ namespace DecentForms
         return;
       }
       var sliderRect = GetSliderRect();
-      Renderer.RenderSlider( sliderRect.Left, sliderRect.Top, sliderRect.Width, sliderRect.Height, _MouseOverSlider, _SliderPushed );
+      Renderer.RenderScrollbarSlider( sliderRect.Left, sliderRect.Top, sliderRect.Width, sliderRect.Height, _MouseOverSlider, _SliderPushed );
     }
 
 

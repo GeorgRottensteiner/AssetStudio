@@ -58,6 +58,7 @@ namespace DecentForms
       if ( Image != null )
       {
         Renderer.DrawImage( Image, 0, 0 );
+        return;
       }
       base.OnPaintNonClient( Renderer );
     }

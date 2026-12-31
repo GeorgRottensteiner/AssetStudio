@@ -7,6 +7,7 @@ using System.Text;
 using System.Windows.Forms;
 using System.Reflection;
 using System.ComponentModel.DataAnnotations;
+using AssetStudio.PropertyGrid;
 
 namespace AssetStudio.AssetProps
 {
@@ -74,6 +75,19 @@ namespace AssetStudio.AssetProps
       };
 
       OnChangeValue( context, e.Value );
+    }
+
+
+
+    private void customPropertyGrid_CategoryToggled( object sender, AssetStudio.PropertyGrid.CustomPropertyGrid.CategoryToggledEventArgs e )
+    {
+      OnCategoryToggled( e );
+    }
+
+
+
+    protected virtual void OnCategoryToggled( CustomPropertyGrid.CategoryToggledEventArgs e )
+    {
     }
 
 

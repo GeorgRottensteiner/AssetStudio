@@ -1,17 +1,25 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-
+  <PropertyGroup Condition="'$(IsWindows)'=='true'">
+    <DefineConstants>OS_WINDOWS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="CommonSharpLib">
+      <HintPath>..\ExternalLibs\CommonSharpLib.dll</HintPath>
+    </Reference>
+  </ItemGroup>
   <ItemGroup>
     <Compile Include="P:\Common#\Collections\Map.cs" Link="Common\Map.cs" />
     <Compile Include="P:\Common#\Collections\MultiMap.cs" Link="Common\MultiMap.cs" />
     <Compile Include="P:\Common#\Collections\Set.cs" Link="Common\Set.cs" />
     <Compile Include="P:\Common#\debug\debug.cs" Link="Common\debug.cs" />
     <Compile Include="P:\Common#\Game\TileLayer.cs" Link="Common\TileLayer.cs" />
+    <Compile Include="P:\Common#\Imaging\Palette.cs" Link="Common\Palette.cs" />
     <Compile Include="P:\Common#\IO\BinaryReader.cs" Link="Common\BinaryReader.cs" />
     <Compile Include="P:\Common#\IO\BinaryWriter.cs" Link="Common\BinaryWriter.cs" />
     <Compile Include="P:\Common#\IO\File.cs" Link="Common\File.cs" />
@@ -24,8 +32,6 @@
     <Compile Include="P:\Common#\Math\Rectangle.cs" Link="Common\Rectangle.cs" />
     <Compile Include="P:\Common#\Math\Size.cs" Link="Common\Size.cs" />
     <Compile Include="P:\Common#\Memory\ByteBuffer.cs" Link="Common\ByteBuffer.cs" />
-    <Compile Include="P:\Common#\Misc\GenericHelper.cs" Link="Common\GenericHelper.cs" />
-    <Compile Include="P:\Common#\Misc\OS.cs" Link="Common\OS.cs" />
     <Compile Include="P:\Common#\String\Convert.cs" Link="Common\Convert.cs" />
     <Compile Include="P:\Common#\String\Path.cs" Link="Common\Path.cs" />
     <Compile Include="P:\Common#\String\StringExtension.cs" Link="Common\StringExtension.cs" />

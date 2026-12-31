@@ -37,11 +37,11 @@
       customPropertyGrid.Dock = System.Windows.Forms.DockStyle.Fill;
       customPropertyGrid.Location = new System.Drawing.Point( 0, 0 );
       customPropertyGrid.Name = "customPropertyGrid";
-      customPropertyGrid.SelectedObject = null;
       customPropertyGrid.Size = new System.Drawing.Size( 309, 487 );
       customPropertyGrid.TabIndex = 1;
       customPropertyGrid.EditItem +=  customPropertyGrid_EditItem ;
       customPropertyGrid.PropertyValueChanged +=  customPropertyGrid_PropertyValueChanged ;
+      customPropertyGrid.CategoryToggled +=  customPropertyGrid_CategoryToggled ;
       // 
       // AssetPropsGrid
       // 

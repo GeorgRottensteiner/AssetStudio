@@ -52,6 +52,14 @@ namespace DecentForms
 
 
 
+    public override bool ParseFromXML( XMLElement elementAsset )
+    {
+      ImageName = elementAsset.Attribute( "Image" );
+      return base.ParseFromXML( elementAsset );
+    }
+
+
+
     public override void PropertiesToXML( XMLElement xmlComponent )
     {
       if ( !string.IsNullOrEmpty( ImageName ) )

@@ -13,10 +13,10 @@
 
   <ItemGroup>
     <Reference Include="CommonSharpLib">
-      <HintPath>ExternalLibs\CommonSharpLib.dll</HintPath>
+      <HintPath>..\ExternalLibs\CommonSharpLib.dll</HintPath>
     </Reference>
     <Reference Include="XtremeManaged">
-      <HintPath>ExternalLibs\XtremeManaged.dll</HintPath>
+      <HintPath>..\ExternalLibs\XtremeManaged.dll</HintPath>
     </Reference>
   </ItemGroup>
 

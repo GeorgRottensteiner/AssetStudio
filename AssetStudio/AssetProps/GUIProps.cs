@@ -1,14 +1,17 @@
-﻿using System;
+using AssetStudio.Assets.Models;
+using AssetStudio.PropertyGrid;
+using DecentForms;
+using GR;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Drawing;
 using System.Data;
+using System.Drawing;
+using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Windows.Forms;
-using DecentForms;
-using AssetStudio.Assets.Models;
-using System.Reflection;
-using GR;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 
 
 
@@ -18,6 +21,8 @@ namespace AssetStudio.AssetProps
   {
     public Assets.GUIElement      _GUIElement = null;
     public DecentForms.Control    Component = null;
+
+    private Dictionary<string,bool>       _UserCollapsedCategories = new Dictionary<string, bool>();
 
 
 
@@ -84,6 +89,26 @@ namespace AssetStudio.AssetProps
 
     void AssignSection( DecentForms.SectionType edge, string texSec )
     {
+      if ( texSec == null )
+      {
+        texSec = "";
+      }
+      else if ( texSec == Constants.ASSET_NONE )
+      {
+        texSec = "";
+      }
+      else if ( texSec == Constants.ASSET_DEFAULT )
+      {
+        texSec = null;
+
+        Component.TextureSectionNames[(int)edge]  = texSec;
+        Component.TextureSection[(int)edge]       = null;
+        Component.RecalcClientRect();
+
+        m_Project.Modified = true;
+        return;
+      }
+
       var section = FindSection( texSec );
 
       Component.TextureSectionNames[(int)edge]  = texSec;
@@ -97,7 +122,7 @@ namespace AssetStudio.AssetProps
 
     void AddColor( string ColorName, DecentForms.ColorIndex colorIndex )
     {
-      var holder = new ColorHolder( Component.IsColorCustom( colorIndex ), 
+      var holder = new ColorHolder( !Component.IsColorCustom( colorIndex ), 
                                     (int)colorIndex, 
                                     Component.Color( colorIndex ) );
       customPropertyGrid.AddProperty( ColorName,
@@ -140,6 +165,11 @@ namespace AssetStudio.AssetProps
                                       "General",
                                       "Overridden class in application",
                                       PropertyGrid.PropertyType.String );
+      customPropertyGrid.AddProperty( "Name",
+                                      Component.Name,
+                                      "General",
+                                      "Name",
+                                      PropertyGrid.PropertyType.String );
       customPropertyGrid.AddProperty( "Caption",
                                       Component.Text,
                                       "General",
@@ -154,7 +184,7 @@ namespace AssetStudio.AssetProps
       if ( ( Component.Flags & DecentForms.ComponentFlagType.CAPTION_FROM_DBASE ) != 0 )
       {
         customPropertyGrid.AddProperty( "ID",
-                                        DetermineDisplayStringForID(),
+                                        _GUIElement.DetermineDisplayStringForID(),
                                         "General",
                                         "ID (from DB)",
                                         PropertyGrid.PropertyType.Custom,
@@ -163,7 +193,7 @@ namespace AssetStudio.AssetProps
       else
       {
         customPropertyGrid.AddProperty( "ID",
-                                        DetermineDisplayStringForID(),
+                                        _GUIElement.DetermineDisplayStringForID(),
                                         "General",
                                         "ID",
                                         PropertyGrid.PropertyType.UnsignedInt );
@@ -197,7 +227,7 @@ namespace AssetStudio.AssetProps
       }
       customPropertyGrid.AddProperty( "Edge",
                                       edgeStyle,
-                                      "Appearance",
+                                      "General",
                                       "Edge Style",
                                       PropertyGrid.PropertyType.Custom,
                                       new Editor.UIEdgeStyleEditor() );
@@ -489,7 +519,7 @@ namespace AssetStudio.AssetProps
       }
 
       customPropertyGrid.AddProperty( "Font",
-                                      fontName,
+                                      string.IsNullOrEmpty( fontName ) ? Constants.ASSET_DEFAULT : fontName,
                                       "General",
                                       "Component Font",
                                       PropertyGrid.PropertyType.Custom,
@@ -500,56 +530,56 @@ namespace AssetStudio.AssetProps
                                       "Sections",
                                       "Section for top left edge",
                                       PropertyGrid.PropertyType.Custom,
-                                      new Editor.UIBrowseImageSectionEditorWithoutDefault(),
+                                      new Editor.UIBrowseImageSectionEditor(),
                                       DecentForms.SectionType.EDGE_TOP_LEFT );
       customPropertyGrid.AddProperty( "Top Edge",
                                       SectionName( Component.TextureSectionNames[(int)DecentForms.SectionType.EDGE_TOP] ),
                                       "Sections",
                                       "Section for top edge",
                                       PropertyGrid.PropertyType.Custom,
-                                      new Editor.UIBrowseImageSectionEditorWithoutDefault(),
+                                      new Editor.UIBrowseImageSectionEditor(),
                                       DecentForms.SectionType.EDGE_TOP );
       customPropertyGrid.AddProperty( "Top Right Edge",
                                       SectionName( Component.TextureSectionNames[(int)DecentForms.SectionType.EDGE_TOP_RIGHT] ),
                                       "Sections",
                                       "Section for top right edge",
                                       PropertyGrid.PropertyType.Custom,
-                                      new Editor.UIBrowseImageSectionEditorWithoutDefault(),
+                                      new Editor.UIBrowseImageSectionEditor(),
                                       DecentForms.SectionType.EDGE_TOP_RIGHT );
       customPropertyGrid.AddProperty( "Left Edge",
                                       SectionName( Component.TextureSectionNames[(int)DecentForms.SectionType.EDGE_LEFT] ),
                                       "Sections",
                                       "Section for left edge",
                                       PropertyGrid.PropertyType.Custom,
-                                      new Editor.UIBrowseImageSectionEditorWithoutDefault(),
+                                      new Editor.UIBrowseImageSectionEditor(),
                                       DecentForms.SectionType.EDGE_LEFT );
       customPropertyGrid.AddProperty( "Right Edge",
                                       SectionName( Component.TextureSectionNames[(int)DecentForms.SectionType.EDGE_RIGHT] ),
                                       "Sections",
                                       "Section for right edge",
                                       PropertyGrid.PropertyType.Custom,
-                                      new Editor.UIBrowseImageSectionEditorWithoutDefault(),
+                                      new Editor.UIBrowseImageSectionEditor(),
                                       DecentForms.SectionType.EDGE_RIGHT );
       customPropertyGrid.AddProperty( "Bottom Left Edge",
                                       SectionName( Component.TextureSectionNames[(int)DecentForms.SectionType.EDGE_BOTTOM_LEFT] ),
                                       "Sections",
                                       "Section for bottom left edge",
                                       PropertyGrid.PropertyType.Custom,
-                                      new Editor.UIBrowseImageSectionEditorWithoutDefault(),
+                                      new Editor.UIBrowseImageSectionEditor(),
                                       DecentForms.SectionType.EDGE_BOTTOM_LEFT );
       customPropertyGrid.AddProperty( "Bottom Edge",
                                       SectionName( Component.TextureSectionNames[(int)DecentForms.SectionType.EDGE_BOTTOM] ),
                                       "Sections",
                                       "Section for bottom edge",
                                       PropertyGrid.PropertyType.Custom,
-                                      new Editor.UIBrowseImageSectionEditorWithoutDefault(),
+                                      new Editor.UIBrowseImageSectionEditor(),
                                       DecentForms.SectionType.EDGE_BOTTOM );
       customPropertyGrid.AddProperty( "Bottom Right Edge",
                                       SectionName( Component.TextureSectionNames[(int)DecentForms.SectionType.EDGE_BOTTOM_RIGHT] ),
                                       "Sections",
                                       "Section for bottom right edge",
                                       PropertyGrid.PropertyType.Custom,
-                                      new Editor.UIBrowseImageSectionEditorWithoutDefault(),
+                                      new Editor.UIBrowseImageSectionEditor(),
                                       DecentForms.SectionType.EDGE_BOTTOM_RIGHT );
 
 
@@ -559,56 +589,56 @@ namespace AssetStudio.AssetProps
                                       "Sections",
                                       "Sunken Section for top left edge",
                                       PropertyGrid.PropertyType.Custom,
-                                      new Editor.UIBrowseImageSectionEditorWithoutDefault(),
+                                      new Editor.UIBrowseImageSectionEditor(),
                                       DecentForms.SectionType.SUNKEN_EDGE_TOP_LEFT );
       customPropertyGrid.AddProperty( "Sunken Top Edge",
                                       SectionName( Component.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_TOP] ),
                                       "Sections",
                                       "Sunken Section for top edge",
                                       PropertyGrid.PropertyType.Custom,
-                                      new Editor.UIBrowseImageSectionEditorWithoutDefault(),
+                                      new Editor.UIBrowseImageSectionEditor(),
                                       DecentForms.SectionType.SUNKEN_EDGE_TOP );
       customPropertyGrid.AddProperty( "Sunken Top Right Edge",
                                       SectionName( Component.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_TOP_RIGHT] ),
                                       "Sections",
                                       "Sunken Section for top right edge",
                                       PropertyGrid.PropertyType.Custom,
-                                      new Editor.UIBrowseImageSectionEditorWithoutDefault(),
+                                      new Editor.UIBrowseImageSectionEditor(),
                                       DecentForms.SectionType.SUNKEN_EDGE_TOP_RIGHT );
       customPropertyGrid.AddProperty( "Sunken Left Edge",
                                       SectionName( Component.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_LEFT] ),
                                       "Sections",
                                       "Sunken Section for left edge",
                                       PropertyGrid.PropertyType.Custom,
-                                      new Editor.UIBrowseImageSectionEditorWithoutDefault(),
+                                      new Editor.UIBrowseImageSectionEditor(),
                                       DecentForms.SectionType.SUNKEN_EDGE_LEFT );
       customPropertyGrid.AddProperty( "Sunken Right Edge",
                                       SectionName( Component.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_RIGHT] ),
                                       "Sections",
                                       "Sunken Section for right edge",
                                       PropertyGrid.PropertyType.Custom,
-                                      new Editor.UIBrowseImageSectionEditorWithoutDefault(),
+                                      new Editor.UIBrowseImageSectionEditor(),
                                       DecentForms.SectionType.SUNKEN_EDGE_RIGHT );
       customPropertyGrid.AddProperty( "Sunken Bottom Left Edge",
                                       SectionName( Component.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_LEFT] ),
                                       "Sections",
                                       "Sunken Section for bottom left edge",
                                       PropertyGrid.PropertyType.Custom,
-                                      new Editor.UIBrowseImageSectionEditorWithoutDefault(),
+                                      new Editor.UIBrowseImageSectionEditor(),
                                       DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_LEFT );
       customPropertyGrid.AddProperty( "Sunken Bottom Edge",
                                       SectionName( Component.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_BOTTOM] ),
                                       "Sections",
                                       "Sunken Section for bottom edge",
                                       PropertyGrid.PropertyType.Custom,
-                                      new Editor.UIBrowseImageSectionEditorWithoutDefault(),
+                                      new Editor.UIBrowseImageSectionEditor(),
                                       DecentForms.SectionType.SUNKEN_EDGE_BOTTOM );
       customPropertyGrid.AddProperty( "Sunken Bottom Right Edge",
                                       SectionName( Component.TextureSectionNames[(int)DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT] ),
                                       "Sections",
                                       "Sunken Section for bottom right edge",
                                       PropertyGrid.PropertyType.Custom,
-                                      new Editor.UIBrowseImageSectionEditorWithoutDefault(),
+                                      new Editor.UIBrowseImageSectionEditor(),
                                       DecentForms.SectionType.SUNKEN_EDGE_BOTTOM_RIGHT );
 
       customPropertyGrid.AddProperty( "Background",
@@ -638,7 +668,8 @@ namespace AssetStudio.AssetProps
                                         PropertyGrid.PropertyType.Custom,
                                         new Editor.UILineAlignmentEditor() );
 
-        customPropertyGrid.AddProperty( "FullLength", slider.Range, "General", "Range of slider", PropertyGrid.PropertyType.Integer );
+        customPropertyGrid.AddProperty( "Range", slider.Range, "General", "Range of slider", PropertyGrid.PropertyType.Integer );
+        customPropertyGrid.AddProperty( "Slider Size", slider.SliderSize, "General", "Size of the slider", PropertyGrid.PropertyType.Integer );
       }
 
       if ( Component is DecentForms.ImagePanel )
@@ -647,8 +678,8 @@ namespace AssetStudio.AssetProps
 
         customPropertyGrid.AddProperty( "Image",
                                         image.ImageName,
-                                        "Sections",
-                                        "Section for image",
+                                        "General",
+                                        "Choose an image asset",
                                         PropertyGrid.PropertyType.Custom,
                                         new Editor.UIBrowseImageSectionEditor() );
       }
@@ -902,12 +933,26 @@ namespace AssetStudio.AssetProps
       AddColor( "Cursor", DecentForms.ColorIndex.CURSOR );
       AddColor( "Hotlight Text", DecentForms.ColorIndex.HOTLIGHTTEXT );
 
-      CollapseCategory( "Colors" );
-      CollapseCategory( "Sections" );
+      if ( _UserCollapsedCategories != null )
+      {
+        if ( _UserCollapsedCategories.Count == 0 )
+        {
+          CollapseCategory( "Colors" );
+          CollapseCategory( "Sections" );
+        }
+        else
+        {
+          foreach ( var category in _UserCollapsedCategories.Where( c => c.Value ) )
+          {
+            CollapseCategory( category.Key );
+          }
+        }
+      }
     }
 
 
 
+    /*
     private string DetermineDisplayStringForID()
     {
       string captionFromDB = Component.ID.ToString();
@@ -924,7 +969,7 @@ namespace AssetStudio.AssetProps
         }
       }
       return captionFromDB;
-    }
+    }*/
 
 
 
@@ -932,28 +977,28 @@ namespace AssetStudio.AssetProps
     {
       if ( context.Property.Name == "Class" )
       {
-        DecentForms.Control oldParent = null;
-        var oldChilds = new List<DecentForms.Control>();
-        if ( _GUIElement.Component != null )
-        {
-          oldParent = _GUIElement.Component.Parent;
-          _GUIElement.Component.Parent = null;
-
-          oldChilds = new List<DecentForms.Control>( _GUIElement.Component.Controls );
-          _GUIElement.Component.Controls.Clear();
-        }
-        AssetStudio.Assets.GUIElement   guiParent = _GUIElement.Parent;
-        _GUIElement.Parent = null;
-
         if ( _GUIElement.ComponentClass != (string)newValue )
         {
+          var xmlProps = new GR.Strings.XMLElement();
+          _GUIElement.Component?.PropertiesToXML( xmlProps );
+
+          DecentForms.Control oldParent = null;
+          var oldChilds = new List<DecentForms.Control>();
+          if ( _GUIElement.Component != null )
+          {
+            oldParent = _GUIElement.Component.Parent;
+            _GUIElement.Component.Parent = null;
+
+            oldChilds = new List<DecentForms.Control>( _GUIElement.Component.Controls );
+            _GUIElement.Component.Controls.Clear();
+          }
+          AssetStudio.Assets.GUIElement   guiParent = _GUIElement.Parent;
+          _GUIElement.Parent = null;
+
           _GUIElement.ComponentClass = (string)newValue;
           Component = m_Project.GUIManager.CreateComponent( _GUIElement.ComponentClass );
           if ( Component != null )
           {
-            Component.Width = 100;
-            Component.Height = 30;
-            Component.Text = "New Component";
             _GUIElement.Component = Component;
             _GUIElement.Parent = guiParent;
             Component.Parent = oldParent;
@@ -961,10 +1006,12 @@ namespace AssetStudio.AssetProps
 
             foreach ( var child in oldChilds )
             {
-              child.Parent = Component;
+              //child.Parent = Component;
 
               Component.Controls.Add( child );
             }
+
+            Component.ParseFromXML( xmlProps );
           }
           else
           {
@@ -1000,8 +1047,6 @@ namespace AssetStudio.AssetProps
       }
       else if ( context.Property.Category == "Colors" )
       {
-        Debug.Log( "OnChangeValue for color" );
-        // NOTE - not handled here, works directly
         DecentForms.ColorIndex colorIndex = (DecentForms.ColorIndex)context.Property.Tag;
 
         Component.SetColor( colorIndex, ( (ColorHolder)newValue ).ColorValue );
@@ -1060,7 +1105,7 @@ namespace AssetStudio.AssetProps
                 }
               }
             }
-            _GUIElement.m_Node.Text = Component.ID.ToString() + ":" + captionFromDB;
+            _GUIElement.m_Node.Text = _GUIElement.DetermineDisplayStringForID();
             _GUIElement.Name = captionFromDB;
           }
           else
@@ -1078,7 +1123,7 @@ namespace AssetStudio.AssetProps
                 captionFromDB = table.Entry( (int)Component.ID );
               }
             }
-            _GUIElement.m_Node.Text = Component.ID.ToString() + ":" + captionFromDB;
+            _GUIElement.m_Node.Text = _GUIElement.DetermineDisplayStringForID();
             _GUIElement.Name = "";
           }
           m_Project.Modified = true;
@@ -1103,6 +1148,12 @@ namespace AssetStudio.AssetProps
           _GUIElement.m_Node.Text = Component.Text;
           _GUIElement.Name = Component.Text;
         }
+        m_Project.Modified = true;
+      }
+      else if ( context.Property.Name == "Name" )
+      {
+        Component.Name = (string)newValue;
+        _GUIElement.m_Node.Text = _GUIElement.DetermineDisplayStringForID();
         m_Project.Modified = true;
       }
       else if ( context.Property.Name == "UserText" )
@@ -1351,14 +1402,14 @@ namespace AssetStudio.AssetProps
       }
       else if ( context.Property.Name == "Header Height" )
       {
-        ( (DecentForms.ListControl)Component ).HeaderHeight = (int)newValue;
+        ( (DecentForms.ListControl)Component ).HeaderHeight = GR.Convert.ToI32( (string)newValue );
         m_Project.Modified = true;
       }
       else if ( context.Property.Name == "Item Width" )
       {
         if ( Component is DecentForms.ListBox )
         {
-          ( (DecentForms.ListBox)Component ).ItemWidth = (int)newValue;
+          ( (DecentForms.ListBox)Component ).ItemWidth = GR.Convert.ToI32( (string)newValue );
         }
         /*
         else if ( Component is GUI.Components.GUIScrollableContainer )
@@ -1371,11 +1422,11 @@ namespace AssetStudio.AssetProps
       {
         if ( Component is DecentForms.ListBox )
         {
-          ( (DecentForms.ListBox)Component ).ItemHeight = (int)newValue;
+          ( (DecentForms.ListBox)Component ).ItemHeight = GR.Convert.ToI32( (string)newValue );
         }
         else if ( Component is DecentForms.ListControl )
         {
-          ( (DecentForms.ListControl)Component ).ItemHeight = (int)newValue;
+          ( (DecentForms.ListControl)Component ).ItemHeight = GR.Convert.ToI32( (string)newValue );
         }
         /*
         else if ( Component is GUI.Components.GUIScrollableContainer )
@@ -1556,16 +1607,33 @@ namespace AssetStudio.AssetProps
       else if ( context.Property.Name == "DB Text" )
       {
         Component.Flags &= ~DecentForms.ComponentFlagType.CAPTION_FROM_DBASE;
+        if ( (bool)newValue )
+        {
+          Component.Flags |= DecentForms.ComponentFlagType.CAPTION_FROM_DBASE;
+        }
 
         var propID = customPropertyGrid.GetProperty( "ID" );
         if ( propID != null )
         {
-          propID.Value = DetermineDisplayStringForID();
+          propID.Value = _GUIElement.DetermineDisplayStringForID();
           if ( ( Component.Flags & DecentForms.ComponentFlagType.CAPTION_FROM_DBASE ) != 0 )
           {
             propID.Description = "ID (from DB)";
             propID.Type = PropertyGrid.PropertyType.Custom;
             propID.Editor = new Editor.UIBrowseTextTableEntryEditor();
+
+            Assets.AssetTextbase textAsset = (Assets.AssetTextbase)_GUIElement.Project.FindAsset( AssetType.TEXT_BASE, _GUIElement.Project.GUIManager.DatabaseAsset );
+            if ( textAsset != null )
+            {
+              GR.Text.Textbase.Table table = textAsset.m_Textbase.FindTable( _GUIElement.Project.GUIManager.DatabaseTable );
+              if ( table != null )
+              {
+                var captionFromDB = table.Entry( (int)Component.ID );
+                _GUIElement.m_Node.Text = captionFromDB;
+                _GUIElement.Name        = captionFromDB;
+              }
+            }
+
           }
           else
           {
@@ -1698,7 +1766,7 @@ namespace AssetStudio.AssetProps
         }
         m_Project.Modified = true;
       }
-      else if ( context.Property.Name == "Edge Style" )
+      else if ( context.Property.Name == "Edge" )
       {
         Component.VisualFlags &= ~( DecentForms.VisualFlagType.FLAT_BORDER | DecentForms.VisualFlagType.SUNKEN_BORDER | DecentForms.VisualFlagType.RAISED_BORDER );
         if ( (string)newValue == "Flat" )
@@ -1716,6 +1784,7 @@ namespace AssetStudio.AssetProps
         Component.RecalcClientRect();
         m_Project.Modified = true;
       }
+      /*
       else if ( context.Property.Name == "Class" )
       {
         DecentForms.Control oldParent = null;
@@ -1760,11 +1829,12 @@ namespace AssetStudio.AssetProps
         }
         m_Project.Modified = true;
       }
+      */
       else if ( context.Property.Name == "Font" )
       {
         Component.FontName = (string)newValue;
         if ( ( Component.FontName == null )
-        || ( Component.FontName == Constants.ASSET_DEFAULT ) )
+        ||   ( Component.FontName == Constants.ASSET_DEFAULT ) )
         {
           // TODO - default ist so nicht richtig!
           Component.Font = null;
@@ -1860,7 +1930,7 @@ namespace AssetStudio.AssetProps
         if ( Component is DecentForms.ScrollBarBase )
         {
           var scrollbar = (DecentForms.ScrollBarBase)Component;
-          scrollbar.Minimum = (int)newValue;
+          scrollbar.Minimum = (int)GR.Convert.ToI32( (string)newValue );
         }
       }
       else if ( context.Property.Name == "Max" )
@@ -1868,15 +1938,23 @@ namespace AssetStudio.AssetProps
         if ( Component is DecentForms.ScrollBarBase )
         {
           var scrollbar = (DecentForms.ScrollBarBase)Component;
-          scrollbar.Maximum = (int)newValue;
+          scrollbar.Maximum = (int)GR.Convert.ToI32( (string)newValue );
         }
       }
-      else if ( context.Property.Name == "FullLength" )
+      else if ( context.Property.Name == "Slider Size" )
       {
         if ( Component is DecentForms.Slider )
         {
           var slider = (DecentForms.Slider)Component;
-          slider.Range = (int)newValue;
+          slider.SliderSize = (int)GR.Convert.ToI32( (string)newValue );
+        }
+      }
+      else if ( context.Property.Name == "Range" )
+      {
+        if ( Component is DecentForms.Slider )
+        {
+          var slider = (DecentForms.Slider)Component;
+          slider.Range = (int)GR.Convert.ToI32( (string)newValue );
         }
       }
       else if ( context.Property.Name == "Image" )
@@ -1888,20 +1966,27 @@ namespace AssetStudio.AssetProps
           image.Image = FindSection( image.ImageName );
           if ( image.Image != null )
           {
-            /*
-            if ( ( (uint)( image.ImageSection.m_Flags & (uint)Xtreme.XMTextureSection.Flags.TSF_ROTATE_270 ) != 0 )
-            &&   ( (uint)( image.ImageSection.m_Flags & (uint)Xtreme.XMTextureSection.Flags.TSF_ROTATE_270 ) != (uint)Xtreme.XMTextureSection.Flags.TSF_ROTATE_180 ) )
+            Assets.Item   sectionItem = m_Project.FindAsset( AssetType.IMAGE_SECTION, image.ImageName );
+            if ( sectionItem != null )
             {
-              image.Height = image.ImageSection.m_Width;
-              image.Width = image.ImageSection.m_Height;
+              var section = (Assets.ImageSection)sectionItem;
+              if ( ( (uint)( section.Section.m_Flags & (uint)Xtreme.XMTextureSection.Flags.TSF_ROTATE_270 ) != 0 )
+              &&   ( (uint)( section.Section.m_Flags & (uint)Xtreme.XMTextureSection.Flags.TSF_ROTATE_270 ) != (uint)Xtreme.XMTextureSection.Flags.TSF_ROTATE_180 ) )
+              {
+                image.Height = section.Section.m_Width;
+                image.Width = section.Section.m_Height;
+              }
+              else
+              {
+                image.Width = section.Section.m_Width;
+                image.Height = section.Section.m_Height;
+              }
             }
             else
             {
-              image.Width = image.ImageSection.m_Width;
-              image.Height = image.ImageSection.m_Height;
-            }*/
-            image.Width = image.Image.Width;
-            image.Height = image.Image.Height;
+              image.Width = image.Image.Width;
+              image.Height = image.Image.Height;
+            }
             m_Project.Modified = true;
           }
         }
@@ -1954,6 +2039,22 @@ namespace AssetStudio.AssetProps
 
       _GUIElement.Invalidate();
     }
+
+
+
+    protected override void OnCategoryToggled( CustomPropertyGrid.CategoryToggledEventArgs e )
+    {
+      if ( _UserCollapsedCategories.ContainsKey( e.Category ) )
+      {
+        _UserCollapsedCategories[e.Category] = e.Collapsed;
+      }
+      else
+      {
+        _UserCollapsedCategories.Add( e.Category, e.Collapsed );
+      }
+    }
+
+
 
   }
 }

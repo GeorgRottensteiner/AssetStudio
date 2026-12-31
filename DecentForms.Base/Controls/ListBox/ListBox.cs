@@ -680,7 +680,7 @@ namespace DecentForms
 
     public override void PropertiesToXML( XMLElement xmlComponent )
     {
-      if ( ItemWidth != 0 )
+      if ( ItemWidth > 0 )
       {
         xmlComponent.AddAttribute( "ItemWidth", ItemWidth.ToString() );
       }
